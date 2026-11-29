@@ -94,6 +94,28 @@ func TestDictionaryPortsAreInTheTopPorts(t *testing.T) {
 	}
 }
 
+// Uptime Kuma's dashboard listens on 3001 and must stay restricted: a later
+// edit that drops or renames the entry should fail here, not in a scan.
+func TestUptimeKumaIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("uptime-kuma")
+	if s == nil {
+		t.Fatal("uptime-kuma: missing from the dictionary")
+	}
+	if s.Exposure != Restricted {
+		t.Errorf("uptime-kuma: exposure %q, want %q", s.Exposure, Restricted)
+	}
+	found := false
+	for _, m := range d.ByPort(3001) {
+		if m.ID == "uptime-kuma" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 3001 does not lead to uptime-kuma")
+	}
+}
+
 // The Rust entries are found by their ports and carry the exposure the
 // dictionary promises: the game port is public, RCON is private.
 func TestRustEntriesAreLoaded(t *testing.T) {

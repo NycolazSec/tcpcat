@@ -989,6 +989,18 @@ services:
     why:
       en: Grafana has a login page, but it holds credentials to your data sources and has had serious flaws.
       fr: Grafana a une page de connexion, mais il détient les accès à vos sources de données et a connu des failles graves.
+  - id: uptime-kuma
+    name: Uptime Kuma
+    parent: monitoring
+    ports: [3001]
+    exposure: restricted
+    products: [uptime-kuma]
+    what:
+      en: Self-hosted uptime monitor with a status page.
+      fr: Supervision de disponibilité auto-hébergée, avec page d'état.
+    why:
+      en: The dashboard is an admin interface that holds your monitored hosts and notification credentials; put public status pages behind a reverse proxy instead of exposing port 3001.
+      fr: Le tableau de bord est une interface d'administration qui contient vos hôtes supervisés et vos identifiants de notification ; publiez les pages d'état via un reverse proxy plutôt que d'exposer le port 3001.
   - id: kibana
     name: Kibana
     parent: monitoring
