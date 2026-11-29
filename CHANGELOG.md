@@ -21,6 +21,8 @@ Full diffs for every release are available via GitHub's
   @avaldivieso-meraki (#98).
 - tcpcat's AI recognizes Rust game servers and their RCON console, which it
   says to keep off the internet. Contributed by @jay23606 (#133).
+- tcpcat's AI recognizes Uptime Kuma, whose dashboard it says to keep private.
+  Contributed by @jay23606 (#137).
 - tcpcat's AI can speak any language. A translation is one YAML file in
   `internal/ai/locales` (`es.yaml`, `pt-BR.yaml`…) that anyone can write from
   the browser, starting from `TEMPLATE.yaml`; texts it leaves out are shown in
@@ -29,6 +31,8 @@ Full diffs for every release are available via GitHub's
   texts only, and the same placeholders as the English.
   `go run ./internal/ai/localetool status` shows how much of each language is
   done.
+- tcpcat's AI speaks Spanish (`--ai-lang es`). Contributed by
+  @SantiagoAgudelo369 (#136).
 
 ### Changed
 - tcpcat is released under the GNU AGPL-3.0 only. The commercial (OEM)

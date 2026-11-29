@@ -228,7 +228,7 @@ messages:
   ev-silent: "el puerto acepta conexiones, pero el servicio no devolvió nada"
   # en: known vulnerabilities for this version: %d, the most serious: %s
   # fr: failles connues pour cette version : %d, les plus graves : %s
-  ev-vulns: "vulnerabilidades conocidas de esta versión: %d; la más grave: %s"
+  ev-vulns: "vulnerabilidades conocidas de esta versión: %d; las más graves: %s"
   # en: its API answered with Wings' own error message
   # fr: son API a répondu avec le message d'erreur propre à Wings
   ev-wings: "su API respondió con el mensaje de error propio de Wings"
