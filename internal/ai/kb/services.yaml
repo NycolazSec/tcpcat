@@ -1132,6 +1132,34 @@ services:
       en: Use a Unix socket (listen = /run/php/php-fpm.sock) or listen = 127.0.0.1:9000.
       fr: Utilisez un socket Unix (listen = /run/php/php-fpm.sock) ou listen = 127.0.0.1:9000.
 
+  - id: syncthing
+    name: Syncthing
+    category: file-transfer
+    ports: [22000]
+    udp: [22000]
+    exposure: public
+    risk: info
+    what:
+      en: Peer-to-peer file synchronisation between your devices.
+      fr: Synchronisation de fichiers pair à pair entre vos appareils.
+    why:
+      en: Traffic is encrypted and each device must be approved before it can sync; keep Syncthing up to date.
+      fr: Le trafic est chiffré et chaque appareil doit être approuvé avant de synchroniser ; gardez Syncthing à jour.
+  - id: syncthing-gui
+    http: true
+    name: Syncthing web interface
+    name_fr: Syncthing (interface web)
+    category: file-transfer
+    ports: [8384]
+    exposure: private
+    risk: high
+    what:
+      en: Web administration interface of Syncthing.
+      fr: Interface d'administration web de Syncthing.
+    why:
+      en: It controls the shared folders and devices, and is sometimes left without a password; keep it on localhost or behind a login.
+      fr: Elle contrôle les dossiers et appareils partagés, et reste parfois sans mot de passe ; gardez-la sur localhost ou protégez-la par une authentification.
+
   # ---------------------------------------------------------- VPN and voice
   - id: openvpn
     name: OpenVPN

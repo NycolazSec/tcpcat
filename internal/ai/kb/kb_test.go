@@ -153,3 +153,34 @@ func TestRustEntriesAreLoaded(t *testing.T) {
 		}
 	}
 }
+
+// Syncthing's sync port is public (devices must be approved), its web
+// interface is private: the dictionary must keep both exposures.
+func TestSyncthingIsLoaded(t *testing.T) {
+	d := Default()
+	for id, want := range map[string]struct {
+		exposure string
+		port     int
+	}{
+		"syncthing":     {Public, 22000},
+		"syncthing-gui": {Private, 8384},
+	} {
+		s := d.Get(id)
+		if s == nil {
+			t.Errorf("%s: missing from the dictionary", id)
+			continue
+		}
+		if s.Exposure != want.exposure {
+			t.Errorf("%s: exposure %q, want %q", id, s.Exposure, want.exposure)
+		}
+		found := false
+		for _, m := range d.ByPort(want.port) {
+			if m.ID == id {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("port %d does not lead to %s", want.port, id)
+		}
+	}
+}
