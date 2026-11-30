@@ -1268,6 +1268,20 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: plex
+    name: Plex Media Server
+    name_fr: Serveur multimédia Plex
+    http: true
+    category: web
+    ports: [32400]
+    exposure: public
+    risk: info
+    what:
+      en: Plex Media Server, which streams your media library to your devices.
+      fr: Serveur multimédia Plex, qui diffuse votre bibliothèque de médias vers vos appareils.
+    why:
+      en: Remote Access forwards this port on purpose and every request needs a Plex account; keep the server up to date.
+      fr: L'accès distant transfère ce port volontairement et chaque requête exige un compte Plex ; gardez le serveur à jour.
   - id: rust-game
     name: Rust server
     name_fr: Serveur Rust

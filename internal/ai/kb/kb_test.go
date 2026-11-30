@@ -184,3 +184,29 @@ func TestSyncthingIsLoaded(t *testing.T) {
 		}
 	}
 }
+
+// Plex Media Server's Remote Access forwards 32400 on purpose, so the entry
+// must stay public and must be HTTP-aware, or a scan reports a generic web
+// server instead of Plex.
+func TestPlexIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("plex")
+	if s == nil {
+		t.Fatal("plex: missing from the dictionary")
+	}
+	if s.Exposure != Public {
+		t.Errorf("plex: exposure %q, want %q", s.Exposure, Public)
+	}
+	if !s.SpeaksHTTP() {
+		t.Error("plex: http is not set")
+	}
+	found := false
+	for _, m := range d.ByPort(32400) {
+		if m.ID == "plex" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 32400 does not lead to plex")
+	}
+}

@@ -38,10 +38,10 @@ var dictionaryPorts = []int{
 }
 
 var wellKnownHigh = []int{
-	// Syncthing's sync and web ports (internal/ai/kb). They stay out of
+	// Syncthing's sync and web ports and Plex's (internal/ai/kb). They stay out of
 	// dictionaryPorts so the default top 100 is unchanged, but they must sit
 	// in the top 200 (TestDictionaryPortsAreInTheTopPorts).
-	22000, 8384,
+	22000, 8384, 32400,
 	// alternate web ports and admin panels
 	1081, 2052, 2053, 2095, 2096, 3001, 3002, 3030, 3333, 4000, 4001, 4040,
 	4200, 4243, 4443, 4444, 4567, 4711, 4712, 4848, 5050, 5080, 5443, 5555,
@@ -53,7 +53,7 @@ var wellKnownHigh = []int{
 	8834, 8880, 8881, 8887, 8889, 8983, 8989, 9002, 9003, 9009, 9010, 9043,
 	9060, 9081, 9091, 9099, 9191, 9292, 9393, 9418, 9444, 9800, 9876, 9943,
 	9980, 9981, 9990, 9999, 10001, 10443, 12443, 16080, 18080, 18443, 19999,
-	20080, 28080, 30000, 32400, 50000,
+	20080, 28080, 30000, 50000,
 	// databases, caches, brokers, search
 	1434, 1830, 2483, 2484, 3050, 3307, 3351, 4369, 5433, 5984, 5986, 6380,
 	6381, 7199, 7473, 8529, 9160, 9500, 11214, 11215, 16379, 26379, 28015,
