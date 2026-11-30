@@ -10,7 +10,7 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
-## [1.11.0] - 2026-11-29
+## [1.11.0] - 2026-11-30
 
 ### Added
 - Shell completions: `tcpcat completion bash`, `zsh` or `fish` prints a
@@ -25,6 +25,9 @@ Full diffs for every release are available via GitHub's
   says to keep off the internet. Contributed by @jay23606 (#133).
 - tcpcat's AI recognizes Uptime Kuma, whose dashboard it says to keep private.
   Contributed by @jay23606 (#137).
+- tcpcat's AI recognizes Syncthing, and tells its sync port, which may be
+  public, from its web interface, which should not be. Contributed by
+  @jay23606 (#140).
 - tcpcat's AI can speak any language. A translation is one YAML file in
   `internal/ai/locales` (`es.yaml`, `pt-BR.yaml`…) that anyone can write from
   the browser, starting from `TEMPLATE.yaml`; texts it leaves out are shown in
