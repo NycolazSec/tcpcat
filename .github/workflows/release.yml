@@ -63,17 +63,18 @@ jobs:
 
   # macOS installers (.dmg + .pkg). The build cross-compiles both
   # architectures and merges them with lipo, so any macOS runner will do.
-  # macos-latest (arm64) is tried first; GitHub has run out of capacity on it
-  # ("The job was not acquired by Runner of type hosted even after multiple
-  # attempts", v1.6.0), so when it does not upload the installers the Intel
-  # image takes over. A missing installer never fails the release: goreleaser
-  # above has already published every archive and Linux package.
+  # The Intel image is tried first: GitHub has run out of capacity on
+  # macos-latest (arm64) twice ("The job was not acquired by Runner of type
+  # hosted even after multiple attempts", v1.6.0 and v1.11.0), which marks the
+  # run failed even when the other image then uploads the installers.
+  # macos-latest takes over when the Intel image does not. Either way
+  # goreleaser above has already published every archive and Linux package.
   macos-installers:
     needs: goreleaser
     uses: ./.github/workflows/macos-installers.yml
     with:
       tag: ${{ github.ref_name }}
-      runner: macos-latest
+      runner: macos-15-intel
 
   macos-installers-fallback:
     needs: [goreleaser, macos-installers]
@@ -81,4 +82,4 @@ jobs:
     uses: ./.github/workflows/macos-installers.yml
     with:
       tag: ${{ github.ref_name }}
-      runner: macos-15-intel
+      runner: macos-latest
