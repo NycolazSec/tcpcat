@@ -9,6 +9,7 @@ var messages = map[string][2]string{
 	"title-private":        {"%s is reachable from the internet", "%s est joignable depuis Internet"},
 	"title-restricted":     {"%s is reachable from the internet: limit who can reach it", "%s est joignable depuis Internet : limitez qui peut l'atteindre"},
 	"title-public":         {"%s is public, as expected", "%s est public, c'est normal"},
+	"title-public-guess":   {"%s may stay public, if that is what answers", "%s peut rester public, si c'est bien ce qui répond"},
 	"title-internal":       {"%s is reachable from this network", "%s est joignable depuis ce réseau"},
 	"title-internal-check": {"%s is reachable from this network: make sure it requires a login", "%s est joignable depuis ce réseau : vérifiez qu'il exige une authentification"},
 	"title-unknown":        {"Unknown service on port %d", "Service inconnu sur le port %d"},
@@ -35,6 +36,8 @@ var messages = map[string][2]string{
 		"Vérifiez qu'il demande un mot de passe ou un certificat, même sur le réseau interne."},
 	"fix-unknown": {"Find what listens on port %d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory) and close it if nobody needs it.",
 		"Trouvez ce qui écoute sur le port %d (sur la machine : ss -ltnp 'sport = :%[1]d', ou tcpcat inventory) et fermez-le si personne n'en a besoin."},
+	"fix-public-guess": {"An HTTP answer does not prove it is %[2]s: find what listens on port %[1]d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory). If it is something else, allow the port only from addresses you trust.",
+		"Une réponse HTTP ne prouve pas que « %[2]s » tourne là : trouvez ce qui écoute sur le port %[1]d (sur la machine : ss -ltnp 'sport = :%[1]d', ou tcpcat inventory). Si c'est autre chose, n'autorisez le port que depuis des adresses de confiance."},
 	"fix-update": {"Update %s to a version where these flaws are fixed.", "Mettez à jour %s vers une version qui corrige ces failles."},
 
 	"ev-open":        {"port %d open (%s)", "port %d ouvert (%s)"},

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NycolazSec/tcpcat/internal/ai/kb"
 	"github.com/NycolazSec/tcpcat/internal/policy"
 	"github.com/NycolazSec/tcpcat/internal/scan"
 	"github.com/NycolazSec/tcpcat/internal/vuln"
@@ -229,6 +230,49 @@ func TestWebsiteOnAlternatePortIsReviewed(t *testing.T) {
 	f := a.Analyze([]scan.TargetResult{open(8090, "apache", "Apache/2.4.71 (Debian)")}, Options{Lang: "en"}).Findings[0]
 	if f.Service.ID != "apache" || f.Verdict != Review {
 		t.Fatalf("%+v", f)
+	}
+}
+
+// An HTTP answer on a port that a public service usually uses does not prove
+// that service: the port's number alone must not turn a review into an all
+// clear, nor make a draft policy require the port.
+func TestPortAloneDoesNotMakeAWebServicePublic(t *testing.T) {
+	a := analyzer(t)
+	dict, err := kb.Parse([]byte(`version: 1
+services:
+  - {id: http, name: Web server (HTTP), category: web, ports: [80], http: true, exposure: public, risk: info, what: {en: x, fr: x}, why: {en: x, fr: x}}
+  - {id: https, name: Web server (HTTPS), category: web, ports: [443], http: true, exposure: public, risk: info, what: {en: x, fr: x}, why: {en: x, fr: x}}
+  - {id: media, name: Media server, category: web, ports: [32999], http: true, exposure: public, risk: info, products: [mediaserver], what: {en: x, fr: x}, why: {en: x, fr: x}}
+  - {id: game, name: Game server, category: game, ports: [25999], exposure: public, risk: info, what: {en: x, fr: x}, why: {en: x, fr: x}}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a = &Analyzer{Dict: dict, Model: a.Model}
+	for _, svc := range []string{"http", "https"} {
+		rep := a.Analyze([]scan.TargetResult{open(32999, svc, "")}, Options{Lang: "en"})
+		f := find(t, rep, 32999)
+		if f.Service.ID != "media" || f.Verdict != Review || f.Severity != "low" || f.Exposure != kb.Restricted ||
+			!strings.HasSuffix(f.Title, "(to be confirmed)") || !strings.Contains(f.Fix, "does not prove it is Media server: find what listens on port 32999") {
+			t.Errorf("%s on 32999: %+v", svc, f)
+		}
+		p, err := policy.Parse(a.DraftPolicy(rep, "draft"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Rules[0].Require) != 0 {
+			t.Errorf("%s: a guess must not be required to stay open: %v", svc, p.Rules[0].Require)
+		}
+	}
+	rep := a.Analyze([]scan.TargetResult{open(443, "https", ""), open(80, "http", ""), open(32999, "mediaserver", ""), open(25999, "unknown", "")}, Options{Lang: "en"})
+	for _, port := range []int{80, 443, 32999, 25999} {
+		if f := find(t, rep, port); f.Verdict != OK || f.Exposure != kb.Public {
+			t.Errorf("port %d stays public: %+v", port, f)
+		}
+	}
+	rep = a.Analyze([]scan.TargetResult{open(32999, "http", "")}, Options{Lang: "en", Vantage: Internal})
+	if f := find(t, rep, 32999); f.Verdict != OK {
+		t.Errorf("nothing to review from the internal network: %+v", f)
 	}
 }
 

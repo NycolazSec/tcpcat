@@ -250,6 +250,9 @@ messages:
   # en: Close port %d to the internet: make the service listen on 127.0.0.1 or a private address, or drop the port in the firewall (nft add rule inet filter input tcp dport %[1]d drop).
   # fr: Fermez le port %d à Internet : faites écouter le service sur 127.0.0.1 ou une adresse privée, ou bloquez le port au pare-feu (nft add rule inet filter input tcp dport %[1]d drop).
   fix-private: ""
+  # en: An HTTP answer does not prove it is %[2]s: find what listens on port %[1]d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory). If it is something else, allow the port only from addresses you trust.
+  # fr: Une réponse HTTP ne prouve pas que « %[2]s » tourne là : trouvez ce qui écoute sur le port %[1]d (sur la machine : ss -ltnp 'sport = :%[1]d', ou tcpcat inventory). Si c'est autre chose, n'autorisez le port que depuis des adresses de confiance.
+  fix-public-guess: ""
   # en: Allow port %d only from addresses you trust (firewall allow-list) or through a VPN.
   # fr: N'autorisez le port %d que depuis des adresses de confiance (liste blanche du pare-feu) ou via un VPN.
   fix-restricted: ""
@@ -394,6 +397,9 @@ messages:
   # en: %s is public, as expected
   # fr: %s est public, c'est normal
   title-public: ""
+  # en: %s may stay public, if that is what answers
+  # fr: %s peut rester public, si c'est bien ce qui répond
+  title-public-guess: ""
   # en: %s is reachable from the internet: limit who can reach it
   # fr: %s est joignable depuis Internet : limitez qui peut l'atteindre
   title-restricted: ""

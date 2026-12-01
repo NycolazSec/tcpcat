@@ -403,6 +403,9 @@ func (a *Analyzer) Families(guesses []model.Guess) []model.Guess {
 	return out
 }
 
+// isWeb reports whether a dictionary ID is plain HTTP or HTTPS.
+func isWeb(id string) bool { return id == "http" || id == "https" }
+
 // stricter orders services by how much their exposure would matter.
 func stricter(a, b *kb.Service) bool {
 	rank := map[string]int{kb.Public: 0, kb.Restricted: 1, kb.Private: 2}
@@ -468,7 +471,11 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 	}
 	f.Exposure = s.Exposure
 	name := id.Name
-	hedged := len(id.Alternatives) > 0 && (id.Source == "port" || id.Refined != "")
+	// An HTTP answer proves a web server, not which one: when only the port's
+	// number makes it a service meant for the public, that is not enough to
+	// call it normal.
+	guess := s.Exposure == kb.Public && isWeb(id.Refined) && !isWeb(s.Protocol())
+	hedged := guess || len(id.Alternatives) > 0 && (id.Source == "port" || id.Refined != "")
 
 	// Exposure, judged from where the scan ran.
 	switch {
@@ -481,6 +488,13 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 			f.Why = s.Why.In(lang)
 			f.Fix = joinSentences(tr(lang, "fix-internal"), s.Hint.In(lang))
 		}
+	case guess:
+		// Judged like any web service on an alternate port. Restricted, not
+		// public: a draft policy must not require the port to stay open.
+		f.Severity, f.Verdict, f.Exposure = "low", Review, kb.Restricted
+		f.Title = tr(lang, "title-public-guess", name)
+		f.Why = s.Why.In(lang)
+		f.Fix = tr(lang, "fix-public-guess", r.Port, name)
 	case s.Exposure == kb.Public:
 		f.Severity, f.Verdict = "info", OK
 		f.Title = tr(lang, "title-public", name)
