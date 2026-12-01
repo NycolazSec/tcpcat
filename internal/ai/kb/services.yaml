@@ -1280,8 +1280,8 @@ services:
       en: Plex Media Server, which streams your media library to your devices.
       fr: Serveur multimédia Plex, qui diffuse votre bibliothèque de médias vers vos appareils.
     why:
-      en: Remote Access forwards this port on purpose and every request needs a Plex account; keep the server up to date.
-      fr: L'accès distant transfère ce port volontairement et chaque requête exige un compte Plex ; gardez le serveur à jour.
+      en: Remote Access forwards this port on purpose, and your library is behind a Plex account unless you allowed networks without authentication; check that list, and keep the server up to date.
+      fr: L'accès distant de Plex redirige ce port volontairement, et votre bibliothèque exige un compte Plex, sauf pour les réseaux autorisés sans authentification ; vérifiez cette liste et gardez le serveur à jour.
   - id: rust-game
     name: Rust server
     name_fr: Serveur Rust
