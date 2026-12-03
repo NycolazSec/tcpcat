@@ -1,0 +1,554 @@
+# tcpcat's AI in bn. See README.md in this directory.
+
+name: "বাংলা" # the language's name, in that language
+decimal: "." # decimal mark: "." or ","
+thousands: "," # between groups of three digits: ",", ".", " " or "none"
+percent: "%s%%" # a percentage, %s is the number: "%s%%" or "%s %%"
+
+# What the AI says about each port and each scan (internal/ai).
+messages:
+  # en: %s: all %d ports tested are filtered. Either the machine is off, or it (or a firewall on the way) is ignoring your address, for instance after spotting the scan, or it only opens to a VPN or after a port-knocking sequence. This scan cannot tell what the machine exposes: check again from another connection (a phone's hotspot, for instance).
+  # fr: %s : les %d ports testés sont tous filtrés. Soit la machine est éteinte, soit elle (ou un pare-feu sur le chemin) ignore votre adresse, par exemple après avoir repéré le scan, soit elle ne s'ouvre qu'à un VPN ou après une séquence de port-knocking. Ce scan ne permet pas de savoir ce qu'elle expose : revérifiez depuis une autre connexion (le partage de connexion d'un téléphone, par exemple).
+  alert-blind: "%s: পরীক্ষিত সব %dটি পোর্টই ফিল্টার করা আছে। হয় মেশিনটি বন্ধ আছে, নয়তো এটি (বা মাঝখানের কোনো ফায়ারওয়াল) আপনার ঠিকানা উপেক্ষা করছে, যেমন স্ক্যান শনাক্ত করার পর, অথবা এটি কেবল VPN বা port-knocking সিকোয়েন্সের পরেই খোলে। এই স্ক্যান থেকে বোঝা যাচ্ছে না মেশিনটি কী উন্মুক্ত রেখেছে: অন্য কোনো সংযোগ (যেমন ফোনের হটস্পট) থেকে আবার যাচাই করুন।"
+  # en: You scan from behind a router (a private address): a scan that is too fast can fill its connection table, and it then drops the scan's connections, which gives exactly this result. Scan again with fewer connections at once (-w 16).
+  # fr: Vous scannez derrière une box (adresse privée) : un scan trop rapide peut remplir sa table de connexions, et elle jette alors celles du scan, ce qui donne exactement ce résultat. Relancez avec moins de connexions à la fois (-w 16).
+  alert-blind-nat: "আপনি একটি রাউটারের (প্রাইভেট ঠিকানা) পেছন থেকে স্ক্যান করছেন: খুব দ্রুত স্ক্যান করলে রাউটারের কানেকশন টেবিল ভরে যেতে পারে এবং তখন এটি স্ক্যানের সংযোগগুলো ফেলে দেয়, যার ফলে ঠিক এই ফলাফলই আসে। একসাথে কম সংযোগ দিয়ে আবার স্ক্যান করুন (-w 16)।"
+  # en: This scan runs from a Kubernetes node. The cluster's firewall may trust this machine and let it reach ports that are closed to the internet: check the cluster ports again from a machine outside the cluster before acting.
+  # fr: Ce scan part d'un nœud Kubernetes. Le pare-feu du cluster fait peut-être confiance à cette machine et lui ouvre des ports fermés à Internet : revérifiez les ports du cluster depuis une machine extérieure au cluster avant d'agir.
+  alert-cluster-node: "এই স্ক্যানটি একটি Kubernetes নোড থেকে চালানো হয়েছে। ক্লাস্টারের ফায়ারওয়াল এই মেশিনটিকে বিশ্বাস করতে পারে এবং ইন্টারনেটের জন্য বন্ধ থাকা পোর্টগুলোতে প্রবেশ করতে দিতে পারে: কোনো ব্যবস্থা নেওয়ার আগে ক্লাস্টারের বাইরের কোনো মেশিন থেকে ক্লাস্টারের পোর্টগুলো আবার যাচাই করুন।"
+  # en: %s: its %d open ports accept connections, but no service answered on any of them. Something on the way (an anti-DDoS, a SYN proxy, a firewall) may be answering for the machine, or cutting the exchange short: what follows rests on the port numbers alone.
+  # fr: %s : ses %d ports ouverts acceptent la connexion, mais aucun service n'a répondu. Un équipement sur le chemin (anti-DDoS, proxy SYN, pare-feu) répond peut-être à la place de la machine, ou coupe l'échange : ce qui suit repose sur les seuls numéros de port.
+  alert-mute: "%s: এর %dটি খোলা পোর্ট সংযোগ গ্রহণ করছে, কিন্তু কোনোটিতেই কোনো সার্ভিস সাড়া দেয়নি। মাঝখানের কোনো ব্যবস্থা (anti-DDoS, SYN proxy, বা ফায়ারওয়াল) মেশিনটির হয়ে উত্তর দিচ্ছে অথবা যোগাযোগ মাঝপথে কেটে দিচ্ছে: নিচের বিশ্লেষণটি কেবল পোর্ট নম্বরের ওপর ভিত্তি করে তৈরি।"
+  # en: answers anonymous API discovery
+  # fr: répond aux requêtes anonymes de découverte de l'API
+  chk-api-200: "পরিচয় ছাড়াই API ডিসকভারি অনুরোধে সাড়া দেয়"
+  # en: refuses anonymous requests
+  # fr: refuse les requêtes anonymes
+  chk-api-401: "পরিচয়বিহীন অনুরোধ প্রত্যাখ্যান করে"
+  # en: accepts anonymous requests but denies them
+  # fr: accepte les requêtes anonymes mais les refuse
+  chk-api-403: "পরিচয়বিহীন অনুরোধ গ্রহণ করে কিন্তু অনুমতি দেয় না"
+  # en: asks for a password before anything else
+  # fr: exige un mot de passe avant toute chose
+  chk-auth-required: "অন্য কিছুর আগে পাসওয়ার্ড চায়"
+  # en: answers without authentication: whoever reaches it is root on the host
+  # fr: répond sans authentification : quiconque l'atteint est root sur la machine
+  chk-docker-open: "কোনো প্রমাণীকরণ ছাড়াই সাড়া দেয়: যে কেউ এখানে পৌঁছাতে পারলে হোস্টে root অধিকার পাবে"
+  # en: returns cluster information without authentication
+  # fr: renvoie les informations du cluster sans authentification
+  chk-es-open: "কোনো প্রমাণীকরণ ছাড়াই ক্লাস্টারের তথ্য দেয়"
+  # en: answers 404 to the bare IP address: the reverse proxy only serves your domain names. Check the HTTPS redirect with your domain
+  # fr: répond 404 à l'adresse IP seule : le reverse proxy ne sert que vos noms de domaine. Vérifiez la redirection HTTPS avec votre domaine
+  chk-http-ip-404: "সরাসরি IP ঠিকানায় 404 উত্তর দেয়: রিভার্স প্রক্সি কেবল আপনার ডোমেইন নামগুলো পরিবেশন করে। আপনার ডোমেইন দিয়ে HTTPS রিডাইরেক্ট যাচাই করুন"
+  # en: serves pages without encryption
+  # fr: sert des pages sans chiffrement
+  chk-http-plain: "এনক্রিপশন ছাড়াই পেজ পরিবেশন করে"
+  # en: redirects to HTTPS
+  # fr: redirige vers HTTPS
+  chk-http-redirect: "HTTPS-এ রিডাইরেক্ট করে"
+  # en: answers anonymous requests: anyone reaching it can list pods and run commands in them
+  # fr: répond aux requêtes anonymes : quiconque l'atteint peut lister les pods et y exécuter des commandes
+  chk-kubelet-200: "পরিচয়বিহীন অনুরোধে সাড়া দেয়: যে কেউ এখানে পৌঁছাতে পারলে পডের তালিকা দেখতে এবং সেগুলোতে কমান্ড চালাতে পারবে"
+  # en: refuses anonymous requests
+  # fr: refuse les requêtes anonymes
+  chk-kubelet-401: "পরিচয়বিহীন অনুরোধ প্রত্যাখ্যান করে"
+  # en: accepts anonymous requests but denies them (anonymous-auth is on; turning it off is safer)
+  # fr: accepte les requêtes anonymes mais les refuse (anonymous-auth est activé ; le désactiver est plus sûr)
+  chk-kubelet-403: "পরিচয়বিহীন অনুরোধ গ্রহণ করে কিন্তু অনুমতি দেয় না (anonymous-auth চালু আছে; এটি বন্ধ রাখা বেশি নিরাপদ)"
+  # en: could not be verified: nothing answered in %s (a firewall, a connection limit, or it is not %s)
+  # fr: vérification impossible : rien n'a répondu en %s (pare-feu, limite de connexions, ou ce n'est pas du %s)
+  chk-no-answer: "যাচাই করা যায়নি: %s সময়ে কোনো উত্তর আসেনি (ফায়ারওয়াল, সংযোগ সীমা, অথবা এটি %s নয়)"
+  # en: answered INFO without a password
+  # fr: a répondu à INFO sans mot de passe
+  chk-redis-open: "পাসওয়ার্ড ছাড়াই INFO কমান্ডে সাড়া দিয়েছে"
+  # en: only accepts key-based logins: nothing to guess
+  # fr: n'accepte que les clés : rien à deviner
+  chk-ssh-keys: "কেবল কী-ভিত্তিক লগইন গ্রহণ করে: অনুমান করার মতো কিছু নেই"
+  # en: accepts logins with no authentication at all
+  # fr: accepte les connexions sans aucune authentification
+  chk-ssh-none: "কোনো প্রমাণীকরণ ছাড়াই লগইন গ্রহণ করে"
+  # en: accepts password logins (%s): bots can try to guess them
+  # fr: accepte la connexion par mot de passe (%s) : des robots peuvent essayer de les deviner
+  chk-ssh-password: "পাসওয়ার্ড দিয়ে লগইন গ্রহণ করে (%s): বটগুলো পাসওয়ার্ড অনুমান করার চেষ্টা করতে পারে"
+  # en: still offers weak algorithms: %s
+  # fr: propose encore des algorithmes faibles : %s
+  chk-ssh-weak: "এখনো দুর্বল অ্যালগরিদম সমর্থন করে: %s"
+  # en: its certificate expires in %d days
+  # fr: son certificat expire dans %d jours
+  chk-tls-expiry: "এর সার্টিফিকেটের মেয়াদ %d দিনের মধ্যে শেষ হবে"
+  # en: negotiates TLS 1.3 with a post-quantum key exchange
+  # fr: négocie TLS 1.3 avec un échange de clés post-quantique
+  chk-tls-modern: "পোস্ট-কোয়ান্টাম কী এক্সচেঞ্জসহ TLS 1.3 ব্যবহার করে"
+  # en: uses a self-signed certificate: browsers show a warning
+  # fr: utilise un certificat auto-signé : les navigateurs affichent une alerte
+  chk-tls-self-signed: "সেলফ-সাইনড সার্টিফিকেট ব্যবহার করে: ব্রাউজারে সতর্কবার্তা দেখাবে"
+  # en: serves Traefik's default certificate: expected when reached by IP, but check that your domain gets its real certificate
+  # fr: sert le certificat par défaut de Traefik : normal par adresse IP, mais vérifiez que votre domaine reçoit bien son vrai certificat
+  chk-tls-traefik-default: "Traefik-এর ডিফল্ট সার্টিফিকেট পরিবেশন করছে: IP দিয়ে প্রবেশ করলে এটি স্বাভাবিক, তবে আপনার ডোমেইন আসল সার্টিফিকেট পাচ্ছে কিনা তা যাচাই করুন"
+  # en: still accepts TLS 1.0 or 1.1
+  # fr: accepte encore TLS 1.0 ou 1.1
+  chk-tls-weak: "এখনো TLS 1.0 বা 1.1 গ্রহণ করে"
+  # en: confirmed: Pterodactyl Wings, which requires a token for every request
+  # fr: confirmé : Pterodactyl Wings, qui exige un jeton pour chaque requête
+  chk-wings-auth: "নিশ্চিত হওয়া গেছে: Pterodactyl Wings, যা প্রতিটি অনুরোধের জন্য একটি টোকেন চায়"
+  # en: : 
+  # fr:  : 
+  colon: ": "
+  # en: %d closed (RST)
+  # fr: %d fermé(s) (RST)
+  count-closed: "%dটি বন্ধ (RST)"
+  # en: %d dropped silently
+  # fr: %d filtré(s) en silence
+  count-dropped: "%dটি নীরবে ফেলে দেওয়া হয়েছে"
+  # en: %d open
+  # fr: %d ouvert(s)
+  count-open: "%dটি খোলা"
+  # en: %d rejected (ICMP)
+  # fr: %d refusé(s) par ICMP
+  count-rejected: "%dটি প্রত্যাখ্যাত (ICMP)"
+  # en: Port %d: the service sent its banner after %s; service detection only waits half a second. The banner is now part of the analysis.
+  # fr: Port %d : le service a envoyé sa bannière au bout de %s, alors que la détection de service n'attend qu'une demi-seconde. La bannière est maintenant prise en compte.
+  diag-banner-late: "পোর্ট %d: সার্ভিসটি %s পরে ব্যানার পাঠিয়েছে; সার্ভিস শনাক্তকরণ মাত্র আধা সেকেন্ড অপেক্ষা করে। ব্যানারটি এখন বিশ্লেষণে অন্তর্ভুক্ত করা হয়েছে।"
+  # en: Port %d: no banner even after %s, though %s speaks first: something holds the connection (an anti-DDoS, a SYN proxy, a tarpit), or it is not %s.
+  # fr: Port %d : aucune bannière même après %s, alors que %s parle en premier : quelque chose retient la connexion (anti-DDoS, proxy SYN, piège à robots), ou ce n'est pas du %s.
+  diag-banner-none: "পোর্ট %d: %s পরেও কোনো ব্যানার আসেনি, যদিও %s সাধারণত প্রথমে কথা বলে: কিছু একটা সংযোগ আটকে রাখছে (anti-DDoS, SYN proxy, tarpit), অথবা এটি %s নয়।"
+  # en: waiting for the silent services of %s to speak…
+  # fr: j'attends que les services muets de %s parlent…
+  diag-banner-wait: "%s-এর নীরব সার্ভিসগুলোর সাড়ার অপেক্ষা করা হচ্ছে…"
+  # en: %s answers a single slow connection on port %d: it is the pace of the scan that got blocked, not your address for good. Scan more slowly (--rate 50 -T2), or add your address to the protection's allow list.
+  # fr: %s répond à une connexion isolée sur le port %d : c'est le rythme du scan qui a été bloqué, pas votre adresse pour de bon. Scannez plus lentement (--rate 50 -T2), ou ajoutez votre adresse à la liste blanche de la protection.
+  diag-blind-answers: "%s পোর্ট %d-এ একটি ধীর একক সংযোগে সাড়া দিয়েছে: আপনার ঠিকানা স্থায়ীভাবে নয়, বরং স্ক্যানের গতি ব্লক করা হয়েছে। আরও ধীরে স্ক্যান করুন (--rate 50 -T2), অথবা সুরক্ষা ব্যবস্থার allow list-এ আপনার ঠিকানা যোগ করুন।"
+  # en: %s answers a single slow connection on port %d: the pace of the scan got blocked, not your address for good. The block may come from the machine's protection, or from your own router, which a scan from behind a home box can fill up: scan again with fewer connections at once (-w 16 --rate 50) before suspecting the machine.
+  # fr: %s répond à une connexion isolée sur le port %d : c'est le rythme du scan qui a été bloqué, pas votre adresse pour de bon. Le blocage peut venir de la protection de la machine, ou de votre propre box, qu'un scan depuis chez vous peut saturer : relancez avec moins de connexions à la fois (-w 16 --rate 50) avant de soupçonner la machine.
+  diag-blind-answers-nat: "%s পোর্ট %d-এ একটি ধীর একক সংযোগে সাড়া দিয়েছে: আপনার ঠিকানা স্থায়ীভাবে নয়, বরং স্ক্যানের গতি ব্লক করা হয়েছে। এই ব্লক মেশিনটির সুরক্ষা ব্যবস্থা থেকে আসতে পারে, অথবা আপনার নিজের রাউটার থেকেও আসতে পারে যা ঘরোয়া নেটওয়ার্ক থেকে স্ক্যান করলে ভরে যায়: মেশিনটিকে সন্দেহ করার আগে একসাথে কম সংযোগ দিয়ে আবার স্ক্যান করুন (-w 16 --rate 50)।"
+  # en: %s: nothing answers, not even one slow connection, nor after a %d s pause. The machine is off, or your address is blocked entirely: check from another connection, and look at the machine's protection (fail2ban, CrowdSec, anti-DDoS).
+  # fr: %s : rien ne répond, ni à une connexion isolée, ni après %d s de pause. La machine est éteinte, ou votre adresse est entièrement bloquée : vérifiez depuis une autre connexion, et regardez la protection de la machine (fail2ban, CrowdSec, anti-DDoS).
+  diag-blind-dead: "%s: কোনো কিছুই সাড়া দিচ্ছে না, একটি ধীর সংযোগেও নয়, এমনকি %d সেকেন্ড বিরতির পরেও নয়। মেশিনটি বন্ধ আছে, অথবা আপনার ঠিকানা সম্পূর্ণ ব্লক করা হয়েছে: অন্য সংযোগ থেকে যাচাই করুন এবং মেশিনটির সুরক্ষা ব্যবস্থা (fail2ban, CrowdSec, anti-DDoS) দেখুন।"
+  # en: Or your own router ran out of room for the scan's connections: from behind a home box, it looks the same.
+  # fr: Ou bien votre propre box a manqué de place pour les connexions du scan : derrière une box, cela se présente de la même façon.
+  diag-blocked-nat: "অথবা স্ক্যানের সংযোগের জন্য আপনার নিজের রাউটারে জায়গা শেষ হয়ে গেছে: ঘরোয়া রাউটারের পেছন থেকে এটি একই রকম দেখায়।"
+  # en: %s: ports %s answered during the scan and no longer do. The machine, or its protection (fail2ban, CrowdSec, an anti-DDoS...), blocked your address during the scan.
+  # fr: %s : les ports %s répondaient pendant le scan et ne répondent plus. La machine, ou sa protection (fail2ban, CrowdSec, un anti-DDoS…), a bloqué votre adresse pendant le scan.
+  diag-blocked-now: "%s: স্ক্যান চলাকালীন %s পোর্টগুলো সাড়া দিচ্ছিল, কিন্তু এখন আর দিচ্ছে না। মেশিনটি বা এর সুরক্ষা ব্যবস্থা (fail2ban, CrowdSec, anti-DDoS...) স্ক্যান চলাকালীন আপনার ঠিকানা ব্লক করে দিয়েছে।"
+  # en: You scan from behind a router (a private address): after a fast scan, it can keep refusing connections to this machine for a few minutes. Check from another connection (a phone's hotspot) before blaming the machine.
+  # fr: Vous scannez derrière une box (adresse privée) : après un scan rapide, elle peut refuser les connexions vers cette machine pendant quelques minutes. Vérifiez depuis une autre connexion (le partage de connexion d'un téléphone) avant d'accuser la machine.
+  diag-nat-hint: "আপনি একটি রাউটারের (প্রাইভেট ঠিকানা) পেছন থেকে স্ক্যান করছেন: দ্রুত স্ক্যানের পর এটি কয়েক মিনিটের জন্য এই মেশিনে সংযোগ প্রত্যাখ্যান করতে পারে। মেশিনটিকে দোষারোপ করার আগে অন্য সংযোগ (যেমন ফোনের হটস্পট) থেকে যাচাই করুন।"
+  # en: checking that %s still answers…
+  # fr: je vérifie que %s répond toujours…
+  diag-recheck: "%s এখনো সাড়া দিচ্ছে কিনা যাচাই করা হচ্ছে…"
+  # en: trying %s again, one slow connection at a time…
+  # fr: je réessaie %s, une connexion lente à la fois…
+  diag-slow-probe: "%s-এ আবার চেষ্টা করা হচ্ছে, একবারে একটি ধীর সংযোগ…"
+  # en: For SSH, the usual causes are UseDNS yes, a MaxStartups limit, or an anti-DDoS holding new connections back.
+  # fr: Pour SSH, les causes habituelles sont UseDNS yes, une limite MaxStartups, ou un anti-DDoS qui retient les nouvelles connexions.
+  diag-ssh-slow-hint: "SSH-এর ক্ষেত্রে সাধারণ কারণগুলো হলো UseDNS yes, MaxStartups সীমা, অথবা কোনো anti-DDoS যা নতুন সংযোগ আটকে রাখছে।"
+  # en: Still blocked after %d s: a ban, not a slowdown. Unblock your address in the machine's protection (fail2ban, CrowdSec, anti-DDoS), and add it to its allow list before scanning again.
+  # fr: Toujours bloqué après %d s : c'est un bannissement, pas un ralentissement. Débloquez votre adresse dans la protection de la machine (fail2ban, CrowdSec, anti-DDoS), et ajoutez-la à sa liste blanche avant de rescanner.
+  diag-still-blocked: "%d সেকেন্ড পরেও ব্লক আছে: এটি গতি কমানো নয়, বরং নিষেধাজ্ঞা (ban)। মেশিনটির সুরক্ষা ব্যবস্থায় (fail2ban, CrowdSec, anti-DDoS) আপনার ঠিকানা আনব্লক করুন এবং আবার স্ক্যান করার আগে allow list-এ যোগ করুন।"
+  # en: %s: the ports that were open still answer after the scan, so nothing blocked your address.
+  # fr: %s : les ports ouverts répondent toujours après le scan, rien n'a bloqué votre adresse.
+  diag-still-open: "%s: খোলা পোর্টগুলো স্ক্যানের পরেও সাড়া দিচ্ছে, তাই কোনো কিছুই আপনার ঠিকানা ব্লক করেনি।"
+  # en: Port %d trickles random lines instead of an SSH banner (the first after %s): an SSH tarpit such as endlessh, a trap that holds bots for hours. The real SSH server, if any, listens elsewhere.
+  # fr: Le port %d distille des lignes au hasard au lieu d'une bannière SSH (la première au bout de %s) : un piège à SSH (tarpit, comme endlessh) qui retient les robots pendant des heures. Le vrai serveur SSH, s'il existe, écoute ailleurs.
+  diag-tarpit: "পোর্ট %d SSH ব্যানারের বদলে এলোমেলো লাইন পাঠাচ্ছে (প্রথমটি এসেছে %s পরে): এটি endlessh-এর মতো একটি SSH tarpit, যা বটগুলোকে ঘণ্টার পর ঘণ্টা আটকে রাখার ফাঁদ। আসল SSH সার্ভার থাকলে সেটি অন্য কোথাও চলছে।"
+  # en: After %d s, port %d answers again: a temporary limit, triggered by the pace of the scan. Scan more slowly (--rate 50 -T2), or add your address to the protection's allow list.
+  # fr: Après %d s, le port %d répond de nouveau : c'est une limitation temporaire, déclenchée par le rythme du scan. Scannez plus lentement (--rate 50 -T2), ou ajoutez votre adresse à la liste blanche de la protection.
+  diag-unblocked: "%d সেকেন্ড পর পোর্ট %d আবার সাড়া দিচ্ছে: এটি একটি অস্থায়ী সীমা, যা স্ক্যানের গতির কারণে সক্রিয় হয়েছে। আরও ধীরে স্ক্যান করুন (--rate 50 -T2), অথবা সুরক্ষা ব্যবস্থার allow list-এ আপনার ঠিকানা যোগ করুন।"
+  # en: After %d s, port %d answers again: a temporary limit, triggered by the pace of the scan. It may come from the machine's protection, or from your own router, which a scan from behind a home box can fill up: scan again with fewer connections at once (-w 16 --rate 50) before suspecting the machine.
+  # fr: Après %d s, le port %d répond de nouveau : c'est une limitation temporaire, déclenchée par le rythme du scan. Elle peut venir de la protection de la machine, ou de votre propre box, qu'un scan depuis chez vous peut saturer : relancez avec moins de connexions à la fois (-w 16 --rate 50) avant de soupçonner la machine.
+  diag-unblocked-nat: "%d সেকেন্ড পর পোর্ট %d আবার সাড়া দিচ্ছে: এটি একটি অস্থায়ী সীমা, যা স্ক্যানের গতির কারণে সক্রিয় হয়েছে। এটি মেশিনটির সুরক্ষা ব্যবস্থা থেকে আসতে পারে, অথবা আপনার নিজের রাউটার থেকেও আসতে পারে যা ঘরোয়া নেটওয়ার্ক থেকে স্ক্যান করলে ভরে যায়: মেশিনটিকে সন্দেহ করার আগে একসাথে কম সংযোগ দিয়ে আবার স্ক্যান করুন (-w 16 --rate 50)।"
+  # en: waiting %d s to see whether the block lifts…
+  # fr: j'attends %d s pour voir si le blocage se lève…
+  diag-wait: "ব্লকটি সরে কিনা দেখতে %d সেকেন্ড অপেক্ষা করা হচ্ছে…"
+  # en: seen from your address only: if the firewall has it on an allow list, this port may be open for you alone. Check from another connection before closing it
+  # fr: vu depuis votre seule adresse : si elle est sur une liste blanche du pare-feu, ce port n'est peut-être ouvert que pour vous. Revérifiez depuis une autre connexion avant de le fermer
+  ev-allowlist: "কেবল আপনার ঠিকানা থেকেই দেখা গেছে: ফায়ারওয়ালের allow list-এ আপনার ঠিকানা থাকলে এই পোর্টটি হয়তো শুধু আপনার জন্যই খোলা। বন্ধ করার আগে অন্য সংযোগ থেকে যাচাই করুন"
+  # en: this port is also used by: %s
+  # fr: ce port sert aussi à : %s
+  ev-alt: "এই পোর্টটি আরও ব্যবহার করে: %s"
+  # en: the follow-up check got an answer in %s once the block lifted: the block, not the service, had cut service detection short
+  # fr: la vérification approfondie a obtenu une réponse en %s une fois le blocage levé : c'est le blocage, pas le service, qui avait coupé la détection de service
+  ev-answered-after-block: "ব্লক সরে যাওয়ার পর পরবর্তী যাচাইয়ে %s সময়ে উত্তর পাওয়া গেছে: সার্ভিস নয়, বরং ব্লকটিই সার্ভিস শনাক্তকরণ মাঝপথে থামিয়ে দিয়েছিল"
+  # en: the follow-up check got an answer in %s: the service is there, but answered too slowly for service detection
+  # fr: la vérification approfondie a obtenu une réponse en %s : le service est bien là, mais il a répondu trop lentement pour la détection de service
+  ev-answered-late: "পরবর্তী যাচাইয়ে %s সময়ে উত্তর পাওয়া গেছে: সার্ভিসটি চালু আছে, কিন্তু সার্ভিস শনাক্তকরণের জন্য খুব ধীরে সাড়া দিয়েছে"
+  # en: banner: %s
+  # fr: bannière : %s
+  ev-banner: "ব্যানার: %s"
+  # en: the protocol sends passwords and data in clear text
+  # fr: le protocole transmet mots de passe et données en clair
+  ev-cleartext: "প্রোটোকলটি পাসওয়ার্ড এবং ডেটা এনক্রিপশন ছাড়াই প্লেইন টেক্সটে পাঠায়"
+  # en: %d other known flaws concern only the client programs (ssh, scp, sftp), not this server
+  # fr: %d autres failles connues ne concernent que les programmes clients (ssh, scp, sftp), pas ce serveur
+  ev-client-side: "আরও %dটি পরিচিত ত্রুটি কেবল ক্লায়েন্ট প্রোগ্রামগুলোর (ssh, scp, sftp) জন্য প্রযোজ্য, এই সার্ভারের জন্য নয়"
+  # en: seen from a Kubernetes node, which the cluster's firewall may trust
+  # fr: vu depuis un nœud Kubernetes, auquel le pare-feu du cluster fait peut-être confiance
+  ev-cluster-node: "একটি Kubernetes নোড থেকে দেখা গেছে, যাকে ক্লাস্টারের ফায়ারওয়াল বিশ্বাস করতে পারে"
+  # en: the detector named it %q; the evidence above wins
+  # fr: le détecteur l'avait nommé %q ; les preuves ci-dessus l'emportent
+  ev-disagree: "ডিটেক্টর এটিকে %q বলেছে; তবে ওপরের প্রমাণগুলো বেশি নির্ভরযোগ্য"
+  # en: in CISA's catalog of exploited vulnerabilities: %s
+  # fr: dans le catalogue CISA des failles exploitées : %s
+  ev-kev: "CISA-এর বাস্তবে ব্যবহৃত দুর্বলতার (KEV) তালিকায় রয়েছে: %s"
+  # en: this port answered in %.0f ms, the host's other ports in about %.0f ms
+  # fr: ce port a répondu en %.0f ms, les autres ports de la machine en %.0f ms environ
+  ev-middlebox: "এই পোর্টটি %.0f ms-এ উত্তর দিয়েছে, অথচ হোস্টের অন্যান্য পোর্ট প্রায় %.0f ms নিয়েছে"
+  # en: the banner model recognises %s (%d%% sure)
+  # fr: le modèle reconnaît %s dans la bannière (sûr à %d %%)
+  ev-model: "ব্যানার মডেল এটিকে %s হিসেবে চিনতে পেরেছে (%d%% নিশ্চিত)"
+  # en: %d more
+  # fr: %d de plus
+  ev-more: "আরও %dটি"
+  # en: port %d open (%s)
+  # fr: port %d ouvert (%s)
+  ev-open: "পোর্ট %d খোলা (%s)"
+  # en: identified only by its port: %d is the usual port of %s
+  # fr: identifié seulement par son port : %d est le port habituel de %s
+  ev-port: "কেবল পোর্টের মাধ্যমে শনাক্ত করা হয়েছে: %d হলো %s-এর প্রচলিত পোর্ট"
+  # en: the probes also noted: %s
+  # fr: les sondes ont aussi relevé : %s
+  ev-posture: "প্রোবগুলো আরও লক্ষ্য করেছে: %s"
+  # en: a protocol probe identified %s
+  # fr: une sonde de protocole a identifié %s
+  ev-probe: "একটি প্রোটোকল প্রোব %s শনাক্ত করেছে"
+  # en: port %d is where %s usually runs
+  # fr: le port %d est celui qu'utilise habituellement %s
+  ev-refined: "পোর্ট %d-এ সাধারণত %s চলে"
+  # en: the port accepts connections, but the service sent nothing back
+  # fr: le port accepte la connexion, mais le service n'a rien répondu
+  ev-silent: "পোর্টটি সংযোগ গ্রহণ করে, কিন্তু সার্ভিসটি কোনো উত্তর পাঠায়নি"
+  # en: known vulnerabilities for this version: %d, the most serious: %s
+  # fr: failles connues pour cette version : %d, les plus graves : %s
+  ev-vulns: "এই সংস্করণের পরিচিত দুর্বলতা: %dটি, সবচেয়ে গুরুতর: %s"
+  # en: its API answered with Wings' own error message
+  # fr: son API a répondu avec le message d'erreur propre à Wings
+  ev-wings: "এর API Wings-এর নিজস্ব ত্রুটি বার্তা দিয়ে উত্তর দিয়েছে"
+  # en: Start the API server with --anonymous-auth=false, or remove the RBAC bindings that grant system:anonymous.
+  # fr: Lancez le serveur d'API avec --anonymous-auth=false, ou retirez les droits RBAC accordés à system:anonymous.
+  fix-api-anonymous: "API সার্ভারটি --anonymous-auth=false দিয়ে চালু করুন, অথবা system:anonymous-কে অনুমতি দেওয়া RBAC বাইন্ডিংগুলো সরিয়ে ফেলুন।"
+  # en: Redirect every plain-HTTP request to HTTPS (301) and add Strict-Transport-Security.
+  # fr: Redirigez toute requête HTTP vers HTTPS (301) et ajoutez Strict-Transport-Security.
+  fix-http-redirect: "প্রতিটি সাধারণ HTTP অনুরোধকে HTTPS-এ (301) রিডাইরেক্ট করুন এবং Strict-Transport-Security যোগ করুন।"
+  # en: Check that it asks for a password or a certificate, even on the internal network.
+  # fr: Vérifiez qu'il demande un mot de passe ou un certificat, même sur le réseau interne.
+  fix-internal: "অভ্যন্তরীণ নেটওয়ার্কেও এটি পাসওয়ার্ড বা সার্টিফিকেট চায় কিনা তা যাচাই করুন।"
+  # en: Set --anonymous-auth=false and --authorization-mode=Webhook on the kubelet, and close 10250 to everything but the control plane.
+  # fr: Réglez --anonymous-auth=false et --authorization-mode=Webhook sur le kubelet, et fermez le 10250 à tout sauf au plan de contrôle.
+  fix-kubelet: "kubelet-এ --anonymous-auth=false এবং --authorization-mode=Webhook সেট করুন, এবং কন্ট্রোল প্লেন ছাড়া বাকি সবার জন্য 10250 পোর্ট বন্ধ করুন।"
+  # en: Check this port again from another network (a phone hotspot, a cloud machine) before acting on it.
+  # fr: Revérifiez ce port depuis un autre réseau (partage de connexion du téléphone, machine dans le cloud) avant d'agir.
+  fix-middlebox: "কোনো ব্যবস্থা নেওয়ার আগে অন্য কোনো নেটওয়ার্ক (ফোনের হটস্পট বা ক্লাউড মেশিন) থেকে এই পোর্টটি আবার যাচাই করুন।"
+  # en: Close port %d to the internet: make the service listen on 127.0.0.1 or a private address, or drop the port in the firewall (nft add rule inet filter input tcp dport %[1]d drop).
+  # fr: Fermez le port %d à Internet : faites écouter le service sur 127.0.0.1 ou une adresse privée, ou bloquez le port au pare-feu (nft add rule inet filter input tcp dport %[1]d drop).
+  fix-private: "ইন্টারনেটের জন্য পোর্ট %d বন্ধ করুন: সার্ভিসটিকে 127.0.0.1 বা প্রাইভেট ঠিকানায় চালান, অথবা ফায়ারওয়ালে পোর্টটি ড্রপ করুন (nft add rule inet filter input tcp dport %[1]d drop)।"
+  # en: An HTTP answer does not prove it is %[2]s: find what listens on port %[1]d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory). If it is something else, allow the port only from addresses you trust.
+  # fr: Une réponse HTTP ne prouve pas que « %[2]s » tourne là : trouvez ce qui écoute sur le port %[1]d (sur la machine : ss -ltnp 'sport = :%[1]d', ou tcpcat inventory). Si c'est autre chose, n'autorisez le port que depuis des adresses de confiance.
+  fix-public-guess: "শুধু একটি HTTP উত্তর প্রমাণ করে না যে এটি %[2]s: পোর্ট %[1]d-এ আসলে কী চলছে তা খুঁজুন (হোস্টে: ss -ltnp 'sport = :%[1]d', অথবা tcpcat inventory)। এটি অন্য কিছু হলে কেবল বিশ্বস্ত ঠিকানাগুলো থেকেই পোর্টটি অনুমোদন করুন।"
+  # en: Allow port %d only from addresses you trust (firewall allow-list) or through a VPN.
+  # fr: N'autorisez le port %d que depuis des adresses de confiance (liste blanche du pare-feu) ou via un VPN.
+  fix-restricted: "পোর্ট %d কেবল বিশ্বস্ত ঠিকানাগুলো থেকে (ফায়ারওয়াল allow-list) অথবা VPN-এর মাধ্যমে অনুমোদন করুন।"
+  # en: Require public-key authentication on this server immediately.
+  # fr: Exigez tout de suite une authentification par clé sur ce serveur.
+  fix-ssh-none: "এই সার্ভারে অবিলম্বে পাবলিক-কী প্রমাণীকরণ বাধ্যতামূলক করুন।"
+  # en: In /etc/ssh/sshd_config set PasswordAuthentication no and KbdInteractiveAuthentication no, then systemctl reload ssh (keep a session open while you test).
+  # fr: Dans /etc/ssh/sshd_config, mettez PasswordAuthentication no et KbdInteractiveAuthentication no, puis systemctl reload ssh (gardez une session ouverte pendant le test).
+  fix-ssh-password-openssh: "/etc/ssh/sshd_config ফাইলে PasswordAuthentication no এবং KbdInteractiveAuthentication no সেট করুন, তারপর systemctl reload ssh চালান (পরীক্ষা করার সময় একটি সেশন খোলা রাখুন)।"
+  # en: Turn off password and keyboard-interactive logins in this SSH server's settings and keep keys only.
+  # fr: Désactivez la connexion par mot de passe et keyboard-interactive dans la configuration de ce serveur SSH, et gardez seulement les clés.
+  fix-ssh-password-other: "এই SSH সার্ভারের সেটিংসে পাসওয়ার্ড এবং keyboard-interactive লগইন বন্ধ করুন এবং কেবল কী চালু রাখুন।"
+  # en: Wings checks SFTP passwords against the panel, so players need them: keep them, but require strong passwords and two-factor authentication on the panel, or move players to SSH keys (Pterodactyl 1.11 and later).
+  # fr: Wings vérifie les mots de passe SFTP auprès du panneau, les joueurs en ont donc besoin : gardez-les, mais exigez des mots de passe solides et la double authentification sur le panneau, ou faites passer les joueurs aux clés SSH (Pterodactyl 1.11 et plus).
+  fix-ssh-password-wings: "Wings প্যানেলের সাথে SFTP পাসওয়ার্ড যাচাই করে, তাই খেলোয়াড়দের এগুলো প্রয়োজন হয়: এগুলো চালু রাখুন, তবে প্যানেলে শক্তিশালী পাসওয়ার্ড ও দুই-স্তরের প্রমাণীকরণ বাধ্যতামূলক করুন, অথবা খেলোয়াড়দের SSH কী-তে স্থানান্তর করুন (Pterodactyl 1.11 এবং পরবর্তী সংস্করণ)।"
+  # en: Remove them from the server's algorithm lists (with Go's x/crypto/ssh: ServerConfig.KeyExchanges and ServerConfig.MACs).
+  # fr: Retirez-les des listes d'algorithmes du serveur (avec x/crypto/ssh en Go : ServerConfig.KeyExchanges et ServerConfig.MACs).
+  fix-ssh-weak-go: "সার্ভারের অ্যালগরিদম তালিকা থেকে এগুলো সরিয়ে ফেলুন (Go-এর x/crypto/ssh-এ: ServerConfig.KeyExchanges এবং ServerConfig.MACs)।"
+  # en: Add these lines to /etc/ssh/sshd_config, then run systemctl reload ssh:
+  # fr: Ajoutez ces lignes dans /etc/ssh/sshd_config, puis lancez systemctl reload ssh :
+  fix-ssh-weak-openssh: "/etc/ssh/sshd_config ফাইলে এই লাইনগুলো যোগ করুন, তারপর systemctl reload ssh চালান:"
+  # en: Use a certificate from a public CA (Let's Encrypt is free).
+  # fr: Utilisez un certificat d'une autorité publique (Let's Encrypt est gratuit).
+  fix-tls-cert: "একটি পাবলিক CA-এর সার্টিফিকেট ব্যবহার করুন (Let's Encrypt বিনামূল্যে পাওয়া যায়)।"
+  # en: Renew the certificate, and automate renewals.
+  # fr: Renouvelez le certificat, et automatisez les renouvellements.
+  fix-tls-renew: "সার্টিফিকেটটি নবায়ন করুন এবং স্বয়ংক্রিয় নবায়নের ব্যবস্থা করুন।"
+  # en: Accept TLS 1.2 and 1.3 only.
+  # fr: N'acceptez que TLS 1.2 et 1.3.
+  fix-tls-weak: "কেবল TLS 1.2 এবং 1.3 গ্রহণ করুন।"
+  # en: Find what listens on port %d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory) and close it if nobody needs it.
+  # fr: Trouvez ce qui écoute sur le port %d (sur la machine : ss -ltnp 'sport = :%[1]d', ou tcpcat inventory) et fermez-le si personne n'en a besoin.
+  fix-unknown: "পোর্ট %d-এ কী চলছে তা খুঁজুন (হোস্টে: ss -ltnp 'sport = :%[1]d', অথবা tcpcat inventory) এবং কারো প্রয়োজন না হলে এটি বন্ধ করুন।"
+  # en: Update %s to a version where these flaws are fixed.
+  # fr: Mettez à jour %s vers une version qui corrige ces failles.
+  fix-update: "যে সংস্করণে এই ত্রুটিগুলো সমাধান করা হয়েছে, %s-কে সেই সংস্করণে আপডেট করুন।"
+  # en: none of the %d sensitive ports tested (databases, Docker, Kubernetes, admin tools...) is reachable
+  # fr: aucun des %d ports sensibles testés (bases de données, Docker, Kubernetes, outils d'administration…) n'est joignable
+  good-private-closed: "পরীক্ষিত %dটি সংবেদনশীল পোর্টের (ডেটাবেস, Docker, Kubernetes, অ্যাডমিন টুল...) একটিও বাইরে থেকে প্রবেশযোগ্য নয়"
+  # en: the one sensitive port tested (a database, Docker, Kubernetes, an admin tool...) is not reachable
+  # fr: le seul port sensible testé (base de données, Docker, Kubernetes, outil d'administration…) n'est pas joignable
+  good-private-closed-one: "পরীক্ষিত একমাত্র সংবেদনশীল পোর্টটি (ডেটাবেস, Docker, Kubernetes, বা অ্যাডমিন টুল...) বাইরে থেকে প্রবেশযোগ্য নয়"
+  # en: (+%d more)
+  # fr: (+%d autres)
+  more-items: "(+%dটি আরও)"
+  # en: SSH answers on %d ports facing the internet (%s): each is a door to defend. Keep the one you administer with, and limit the others to known addresses.
+  # fr: SSH répond sur %d ports face à Internet (%s) : chacun est une porte à défendre. Gardez celui qui sert à l'administration, et limitez les autres à des adresses connues.
+  plan-many-ssh: "ইন্টারনেটের দিকে উন্মুক্ত %dটি পোর্টে (%s) SSH সাড়া দিচ্ছে: প্রতিটিই সুরক্ষিত রাখার মতো একটি প্রবেশপথ। প্রশাসনিক কাজের জন্য ব্যবহৃত পোর্টটি রাখুন এবং বাকিগুলো পরিচিত ঠিকানায় সীমাবদ্ধ করুন।"
+  # en: the full fix is in the port's detail below
+  # fr: le correctif complet est dans le détail du port, plus bas
+  plan-see-below: "সম্পূর্ণ সমাধান নিচে পোর্টের বিবরণে রয়েছে"
+  # en: Check it with: tcpcat policy check <this file> --from internet
+  # fr: Vérification : tcpcat policy check <ce fichier> --from internet
+  pol-check: "এটি যাচাই করুন: tcpcat policy check <এই ফাইল> --from internet"
+  # en: must be closed first:
+  # fr: à fermer d'abord :
+  pol-close: "আগেই বন্ধ করতে হবে:"
+  # en: Draft written by tcpcat's AI from a scan. Read it before you adopt it.
+  # fr: Brouillon écrit par l'IA de tcpcat à partir d'un scan. Relisez-le avant de l'adopter.
+  pol-head: "একটি স্ক্যান থেকে tcpcat-এর AI-এর তৈরি খসড়া। এটি প্রয়োগ করার আগে ভালোভাবে পড়ে নিন।"
+  # en: allowed for now, limit them by source address:
+  # fr: autorisés pour l'instant, limitez-les par adresse source :
+  pol-review: "আপাতত অনুমোদিত, সোর্স ঠিকানা অনুযায়ী সীমাবদ্ধ করুন:"
+  # en: only the expected services of %s are public
+  # fr: seuls les services prévus de %s sont publics
+  pol-rule: "কেবল %s-এর প্রত্যাশিত সার্ভিসগুলোই পাবলিক থাকবে"
+  # en: a machine exposing %d services
+  # fr: une machine qui expose %d services
+  prof-generic: "%dটি সার্ভিস উন্মুক্ত রাখা একটি মেশিন"
+  # en: a machine exposing one service
+  # fr: une machine qui expose un seul service
+  prof-generic-one: "একটি সার্ভিস উন্মুক্ত রাখা একটি মেশিন"
+  # en: under Kubernetes (k3s)
+  # fr: sous Kubernetes (k3s)
+  prof-k3s: "Kubernetes (k3s)-এর অধীনে"
+  # en: under Kubernetes
+  # fr: sous Kubernetes
+  prof-k8s: "Kubernetes-এর অধীনে"
+  # en: a machine
+  # fr: une machine
+  prof-machine: "একটি মেশিন"
+  # en: a mail server
+  # fr: un serveur de mail
+  prof-mail: "একটি মেইল সার্ভার"
+  # en: running Minecraft servers
+  # fr: avec des serveurs Minecraft
+  prof-minecraft: "Minecraft সার্ভার চালানো হচ্ছে"
+  # en: on %s
+  # fr: sur %s
+  prof-os: "%s-এ"
+  # en: a Pterodactyl game-hosting node
+  # fr: un nœud d'hébergement de jeux Pterodactyl
+  prof-pterodactyl: "একটি Pterodactyl গেম-হোস্টিং নোড"
+  # en: behind the Traefik reverse proxy
+  # fr: derrière le reverse proxy Traefik
+  prof-traefik: "Traefik রিভার্স প্রক্সির পেছনে"
+  # en: serving websites
+  # fr: qui sert des sites web
+  prof-web: "ওয়েবসাইট পরিবেশন করছে"
+  # en: checking %d (%s)…
+  # fr: je vérifie %d (%s)…
+  progress: "%d (%s) যাচাই করা হচ্ছে…"
+  # en: The closed ports answer straight away with a reset (RST): nothing filters them, or a firewall refuses them with a reset, which looks the same from outside. Dropping them silently would tell a scanner less about the machine.
+  # fr: Les ports fermés répondent directement par un RST : rien ne les filtre, ou un pare-feu les refuse par un RST, ce qui revient au même vu de l'extérieur. Les jeter en silence en dirait moins à un scanner.
+  story-no-firewall: "বন্ধ পোর্টগুলো সরাসরি রিসেট (RST) দিয়ে উত্তর দিচ্ছে: কোনো কিছু এগুলোকে ফিল্টার করছে না, অথবা ফায়ারওয়াল রিসেট দিয়ে প্রত্যাখ্যান করছে, যা বাইরে থেকে একই রকম দেখায়। নীরবে ফেলে দিলে স্ক্যানার মেশিনটি সম্পর্কে কম তথ্য পেত।"
+  # en: A firewall drops most ports, but some get through to the machine with nothing listening behind them (closed: %s): opening rules left behind, or services that are stopped.
+  # fr: Un pare-feu jette la plupart des ports, mais certains passent jusqu'à la machine sans que rien n'y écoute (fermés : %s) : des règles d'ouverture oubliées, ou des services arrêtés.
+  story-partial: "ফায়ারওয়াল বেশিরভাগ পোর্ট ফেলে দেয়, তবে কিছু পোর্ট মেশিন পর্যন্ত পৌঁছায় যেখানে পেছনে কোনো সার্ভিস চলছে না (বন্ধ: %s): হয় পুরনো অনুমোদনের নিয়ম রয়ে গেছে, অথবা সার্ভিসগুলো বন্ধ আছে।"
+  # en: A firewall refuses some ports out loud (%s): it answers with an ICMP error instead of keeping quiet.
+  # fr: Un pare-feu refuse certains ports ouvertement (%s) : il répond par une erreur ICMP au lieu de se taire.
+  story-reject: "ফায়ারওয়াল কিছু পোর্ট প্রকাশ্যে প্রত্যাখ্যান করছে (%s): নীরব থাকার বদলে এটি ICMP ত্রুটি দিয়ে উত্তর দেয়।"
+  # en: The open ports took up to %s ms to answer, close to the %s ms timeout: some "filtered" ports may only be slow. Scan again with -T2 for a longer timeout.
+  # fr: Les ports ouverts ont mis jusqu'à %s ms à répondre, près du délai de %s ms : certains ports « filtrés » sont peut-être seulement lents. Relancez avec -T2 pour un délai plus long.
+  story-slow: "খোলা পোর্টগুলো উত্তর দিতে সর্বোচ্চ %s ms সময় নিয়েছে, যা %s ms টাইমআউটের কাছাকাছি: কিছু \"ফিল্টার করা\" পোর্ট হয়তো কেবল ধীরগতির। বেশি টাইমআউটের জন্য -T2 দিয়ে আবার স্ক্যান করুন।"
+  # en: Port 25 answers closed while most ports are filtered: many internet providers block outgoing mail (port 25) and answer in the machine's place. Check it from another connection before drawing conclusions.
+  # fr: Le port 25 répond fermé alors que la plupart des ports sont filtrés : beaucoup de fournisseurs d'accès bloquent l'envoi de mail (port 25) et répondent à la place de la machine. Vérifiez-le depuis une autre connexion avant d'en conclure quoi que ce soit.
+  story-smtp-isp: "বেশিরভাগ পোর্ট ফিল্টার করা থাকলেও পোর্ট 25 বন্ধ হিসেবে উত্তর দিচ্ছে: অনেক ইন্টারনেট সেবাদাতা আউটগোয়িং মেইল (পোর্ট 25) ব্লক করে এবং মেশিনটির হয়ে উত্তর দেয়। সিদ্ধান্তে পৌঁছানোর আগে অন্য সংযোগ থেকে এটি যাচাই করুন।"
+  # en: A firewall lets only the open ports through and drops everything else silently: the right setup.
+  # fr: Un pare-feu ne laisse passer que les ports ouverts et jette tout le reste en silence : c'est la bonne configuration.
+  story-whitelist: "ফায়ারওয়াল কেবল খোলা পোর্টগুলোকেই যেতে দেয় এবং বাকি সব নীরবে ফেলে দেয়: এটিই সঠিক কনফিগারেশন।"
+  # en: %d to fix, %d to review, %d as expected.
+  # fr: %d à corriger, %d à vérifier, %d normaux.
+  summary: "%dটি সমাধান করতে হবে, %dটি পর্যালোচনা করতে হবে, %dটি প্রত্যাশিত।"
+  # en: %s is reachable from this network
+  # fr: %s est joignable depuis ce réseau
+  title-internal: "এই নেটওয়ার্ক থেকে %s-এ প্রবেশ করা যায়"
+  # en: %s is reachable from this network: make sure it requires a login
+  # fr: %s est joignable depuis ce réseau : vérifiez qu'il exige une authentification
+  title-internal-check: "এই নেটওয়ার্ক থেকে %s-এ প্রবেশ করা যায়: নিশ্চিত করুন এতে লগইন লাগে"
+  # en: %s is reachable from this network and refuses anonymous clients
+  # fr: %s est joignable depuis ce réseau et refuse les clients anonymes
+  title-internal-verified: "এই নেটওয়ার্ক থেকে %s-এ প্রবেশ করা যায় এবং এটি পরিচয়বিহীন ক্লায়েন্ট প্রত্যাখ্যান করে"
+  # en: %s has a vulnerability exploited in the wild
+  # fr: %s a une faille exploitée par des attaquants
+  title-kev: "%s-এ এমন একটি দুর্বলতা আছে যা বাস্তবে আক্রমণকারীরা ব্যবহার করছে"
+  # en: Port %d: the answer probably comes from your own network, not from this host
+  # fr: Port %d : la réponse vient probablement de votre propre réseau, pas de cette machine
+  title-middlebox: "পোর্ট %d: উত্তরটি সম্ভবত আপনার নিজের নেটওয়ার্ক থেকে এসেছে, এই হোস্ট থেকে নয়"
+  # en: %s is reachable from the internet
+  # fr: %s est joignable depuis Internet
+  title-private: "ইন্টারনেট থেকে %s-এ প্রবেশ করা যায়"
+  # en: %s is public, as expected
+  # fr: %s est public, c'est normal
+  title-public: "প্রত্যাশা অনুযায়ী %s পাবলিক আছে"
+  # en: %s may stay public, if that is what answers
+  # fr: %s peut rester public, si c'est bien ce qui répond
+  title-public-guess: "যদি এটিই উত্তর দিয়ে থাকে, তবে %s পাবলিক থাকতে পারে"
+  # en: %s is reachable from the internet: limit who can reach it
+  # fr: %s est joignable depuis Internet : limitez qui peut l'atteindre
+  title-restricted: "ইন্টারনেট থেকে %s-এ প্রবেশ করা যায়: কারা প্রবেশ করতে পারবে তা সীমাবদ্ধ করুন"
+  # en: Unknown service on port %d
+  # fr: Service inconnu sur le port %d
+  title-unknown: "পোর্ট %d-এ অজানা সার্ভিস"
+  # en: %s on port %d (not in the dictionary)
+  # fr: %s sur le port %d (absent du dictionnaire)
+  title-unlisted: "পোর্ট %[2]d-এ %[1]s (ডিকশনারিতে নেই)"
+  # en: %s has a serious known vulnerability
+  # fr: %s a une faille connue grave
+  title-vuln: "%s-এ একটি গুরুতর পরিচিত দুর্বলতা আছে"
+  # en: %s has known flaws to patch
+  # fr: %s a des failles connues à corriger
+  title-vuln-medium: "%s-এ প্যাচ করার মতো পরিচিত ত্রুটি আছে"
+  # en:  (to be confirmed)
+  # fr:  (à confirmer)
+  to-confirm: " (নিশ্চিত করা বাকি)"
+  # en: A reply much faster than the host's other replies cannot have travelled to the host and back; a router, firewall or proxy on the path answered instead (FTP helpers on home routers do this).
+  # fr: Une réponse bien plus rapide que les autres n'a pas pu faire l'aller-retour jusqu'à la machine ; un routeur, un pare-feu ou un proxy sur le chemin a répondu à sa place (les assistants FTP des box font cela).
+  why-middlebox: "হোস্টের অন্যান্য উত্তরের তুলনায় এত দ্রুত উত্তর হোস্ট পর্যন্ত গিয়ে ফিরে আসতে পারে না; পথের কোনো রাউটার, ফায়ারওয়াল বা প্রক্সি এর পরিবর্তে উত্তর দিয়েছে (ঘরোয়া রাউটারের FTP হেল্পারগুলো এমনটি করে)।"
+  # en: Neither the probes, the model nor the dictionary could name it: something listens there that you may not know about.
+  # fr: Ni les sondes, ni le modèle, ni le dictionnaire n'ont pu l'identifier : quelque chose écoute là, peut-être à votre insu.
+  why-unknown: "প্রোব, মডেল বা ডিকশনারি কোনোটিই এটি শনাক্ত করতে পারেনি: সেখানে এমন কিছু চলছে যা সম্পর্কে আপনি হয়তো জানেন না।"
+  # en: A known flaw of this version is rated %s out of 10.
+  # fr: Une faille connue de cette version est notée %s sur 10.
+  why-vuln: "এই সংস্করণের একটি পরিচিত ত্রুটির মাত্রা ১০-এর মধ্যে %s।"
+
+# The command line's own words. The left side is the English text: keep it
+# as it is, and translate the right side.
+phrases:
+  # fr: %d classes, %s poids, poids du port %s, température %s
+  "%d classes, %s weights, port weight %s, temperature %s": "%dটি ক্লাস, %sটি ওয়েট, পোর্ট ওয়েট %s, টেম্পারেচার %s"
+  # fr: %d s
+  "%ds": "%d সে."
+  # fr: %s services, %s ports connus
+  "%s services, %s known ports": "%sটি সার্ভিস, %sটি পরিচিত পোর্ট"
+  # fr: le %s, à partir de %s bannières : %s, dont %s générées à partir de ses motifs ; %s exemples sous %d conditions réseau
+  "%s, from %s banners: %s, %s of them generated from its patterns; %s examples under %d network conditions": "%s, %sটি ব্যানার থেকে: %s, যার মধ্যে %sটি এর প্যাটার্ন থেকে তৈরি; %[6]dটি নেটওয়ার্ক অবস্থায় %[5]sটি উদাহরণ"
+  # fr: --from doit valoir internet ou internal.
+  "--from must be internet or internal.": "--from অবশ্যই internet বা internal হতে হবে।"
+  # fr: Un brouillon de politique d'exposition demande un scan lancé depuis Internet (--from internet).
+  "A draft exposure policy needs a scan run from the internet (--from internet).": "এক্সপোজার পলিসির খসড়া তৈরির জন্য ইন্টারনেট থেকে চালানো একটি স্ক্যান প্রয়োজন (--from internet)।"
+  # fr: Par type de service :
+  "By kind of service:": "সার্ভিসের ধরন অনুযায়ী:"
+  # fr: Recoupement
+  "Cross-checking": "ক্রস-চেকিং"
+  # fr: Dictionnaire
+  "Dictionary": "ডিকশনারি"
+  # fr: Brouillon de politique écrit dans
+  "Draft policy written to": "খসড়া পলিসি লেখা হয়েছে"
+  # fr: Préparation du plan
+  "Drawing up the plan": "পরিকল্পনা তৈরি করা হচ্ছে"
+  # fr: Évaluation
+  "Evaluation": "মূল্যায়ন"
+  # fr: Donnez une bannière, un --port, ou les deux.
+  "Give a banner, a --port, or both.": "একটি ব্যানার, একটি --port, অথবা দুটোই দিন।"
+  # fr: Donnez le rapport JSON d'un scan (tcpcat -sV -j scan.json <cible>).
+  "Give the JSON report of a scan (tcpcat -sV -j scan.json <target>).": "একটি স্ক্যানের JSON রিপোর্ট দিন (tcpcat -sV -j scan.json <target>)।"
+  # fr: Comment le scan s'est déroulé
+  "How the scan went": "স্ক্যানটি যেভাবে হয়েছে"
+  # fr: Modèle
+  "Model": "মডেল"
+  # fr: Le plus probable :
+  "Most likely:": "সবচেয়ে সম্ভাব্য:"
+  # fr: Aucun port ouvert dans ce scan.
+  "No open port in this scan.": "এই স্ক্যানে কোনো খোলা পোর্ট পাওয়া যায়নি।"
+  # fr: Sur des bannières qu'elle n'a jamais vues :
+  "On banners it never saw:": "আগে কখনো না দেখা ব্যানারে:"
+  # fr: Port par port
+  "Port by port": "পোর্ট অনুযায়ী"
+  # fr: Lecture des preuves
+  "Reading the evidence": "প্রমাণগুলো পড়া হচ্ছে"
+  # fr: Test des hypothèses
+  "Testing the hypotheses": "অনুমানগুলো যাচাই করা হচ্ছে"
+  # fr: Le dictionnaire ne connaît pas ce service.
+  "The dictionary does not know this service.": "ডিকশনারিতে এই সার্ভিসটি নেই।"
+  # fr: Réflexion
+  "Thinking": "বিশ্লেষণ করা হচ্ছে"
+  # fr: Entraînée
+  "Trained": "প্রশিক্ষিত"
+  # fr: Commande ai inconnue
+  "Unknown ai command": "অজানা ai কমান্ড"
+  # fr: Vérification
+  "Verifying": "যাচাই করা হচ্ছে"
+  # fr: Attente des réponses
+  "Waiting for answers": "উত্তরের অপেক্ষা করা হচ্ছে"
+  # fr: Pesée des risques
+  "Weighing the risks": "ঝুঁকি মূল্যায়ন করা হচ্ছে"
+  # fr: Ce que j'ai compris
+  "What I understood": "আমি যা বুঝেছি"
+  # fr: Ce que je ferais, dans l'ordre
+  "What I would do, in order": "ক্রমানুসারে করণীয়"
+  # fr: Ce qui va bien
+  "What is fine": "যা ঠিক আছে"
+  # fr: acceptable si limité à des adresses connues
+  "acceptable if limited to known addresses": "পরিচিত ঠিকানায় সীমাবদ্ধ থাকলে গ্রহণযোগ্য"
+  # fr: conseil
+  "advice": "পরামর্শ"
+  # fr: bruit binaire autour
+  "binary noise around it": "চারপাশে বাইনারি নয়েজ"
+  # fr: contrôle
+  "check": "যাচাই"
+  # fr: critique
+  "critical": "গুরুতর"
+  # fr: coupée par un délai
+  "cut by a timeout": "টাইমআউটের কারণে বিচ্ছিন্ন"
+  # fr: coupée, bruitée, port inhabituel
+  "cut, noisy, unusual port": "বিচ্ছিন্ন, নয়েজযুক্ত, অপ্রচলিত পোর্ট"
+  # fr: premiers octets seulement
+  "first bytes only": "কেবল প্রথম বাইটগুলো"
+  # fr: action
+  "fix": "সমাধান"
+  # fr: élevé
+  "high": "উচ্চ"
+  # fr: info
+  "info": "তথ্য"
+  # fr: Internet :
+  "internet:": "ইন্টারনেট:"
+  # fr: régression logistique sur la bannière (n-grammes, mots, premiers caractères, forme), plus le port
+  "logistic regression over the banner (n-grams, words, first characters, shape), plus the port": "ব্যানারের ওপর লজিস্টিক রিগ্রেশন (n-gram, শব্দ, প্রথম অক্ষরগুলো, গঠন), সাথে পোর্ট"
+  # fr: faible
+  "low": "নিম্ন"
+  # fr: fait pour être public
+  "meant to be public": "পাবলিক থাকার জন্য তৈরি"
+  # fr: moyen
+  "medium": "মাঝারি"
+  # fr: ports
+  "ports": "পোর্টসমূহ"
+  # fr: produit
+  "product": "সফটওয়্যার"
+  # fr: nom du produit remplacé
+  "product name replaced": "সফটওয়্যারের নাম প্রতিস্থাপিত"
+  # fr: preuves
+  "proof": "প্রমাণ"
+  # fr: exposition publique
+  "public exposure": "পাবলিক এক্সপোজার"
+  # fr: reformatée
+  "reformatted": "পুনরায় ফরম্যাট করা"
+  # fr: vu depuis le réseau interne
+  "seen from inside the network": "অভ্যন্তরীণ নেটওয়ার্ক থেকে দেখা"
+  # fr: vu depuis Internet
+  "seen from the internet": "ইন্টারনেট থেকে দেখা"
+  # fr: le serveur continue de parler
+  "server keeps talking": "সার্ভার কথা চালিয়ে যাচ্ছে"
+  # fr: service
+  "service": "সার্ভিস"
+  # fr: service : le bon type de service ; produit : le bon logiciel ; ports : les signatures et les ports habituels de tcpcat seuls
+  "service: the right kind of service; product: the right software; ports: tcpcat's signatures and port conventions alone": "সার্ভিস: সঠিক ধরনের সার্ভিস; সফটওয়্যার: সঠিক সফটওয়্যার; পোর্টসমূহ: কেবল tcpcat-এর সিগনেচার এবং প্রচলিত পোর্ট"
+  # fr: ne doit jamais être joignable
+  "should never be reachable": "কখনোই প্রবেশযোগ্য হওয়া উচিত নয়"
+  # fr: IA de tcpcat
+  "tcpcat AI": "tcpcat AI"
+  # fr: IA de tcpcat : analyse approfondie
+  "tcpcat AI: thorough analysis": "tcpcat AI: গভীর বিশ্লেষণ"
+  # fr: port inhabituel
+  "unusual port": "অপ্রচলিত পোর্ট"
+  # fr: bannière complète
+  "whole banner": "সম্পূর্ণ ব্যানার"
+  # fr: pourquoi
+  "why": "কেন"
