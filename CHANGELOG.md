@@ -10,6 +10,18 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Added
+- tcpcat's AI recognizes Plex Media Server, whose Remote Access forwards port
+  32400 on purpose. Contributed by @jay23606 (#141).
+- tcpcat's AI speaks Bengali (`--ai-lang bn`). Contributed by
+  @rayhanul-islam-git (#146).
+
+### Changed
+- When a web server answers on the usual port of a service meant to be public
+  but does not say which service it is, tcpcat's AI no longer reports that
+  service as "public, as expected". It asks to confirm what listens on the
+  port, and a draft policy no longer requires the port to stay open (#143).
+
 ## [1.11.0] - 2026-11-30
 
 ### Added
