@@ -22,6 +22,13 @@ Full diffs for every release are available via GitHub's
   service as "public, as expected". It asks to confirm what listens on the
   port, and a draft policy no longer requires the port to stay open (#143).
 
+### Fixed
+- tcpcat's AI lines up its columns and wraps its text by what the terminal
+  shows, not by the number of characters. In Bengali, where some vowel signs
+  and the mark that joins consonants take no column of their own, the table
+  of `tcpcat ai model` was out of line. English, French and Spanish print
+  exactly as before.
+
 ## [1.11.0] - 2026-11-30
 
 ### Added

@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/NycolazSec/tcpcat/config"
 	"github.com/NycolazSec/tcpcat/internal/ai"
@@ -18,6 +17,7 @@ import (
 	"github.com/NycolazSec/tcpcat/internal/ai/model"
 	"github.com/NycolazSec/tcpcat/internal/compare"
 	"github.com/NycolazSec/tcpcat/internal/scan"
+	"github.com/NycolazSec/tcpcat/internal/textwidth"
 )
 
 const aiUsage = `tcpcat's AI: reads a scan and tells you, in plain words, what is exposed,
@@ -336,7 +336,7 @@ func runAIModel(args []string) int {
 		return exitError
 	}
 	m, st := a.Model, a.Model.Stats
-	label := func(en, fr string) string { return fmt.Sprintf("%s%-13s%s", config.Bold, msg(l, en, fr), config.Reset) }
+	label := func(en, fr string) string { return config.Bold + textwidth.PadRight(msg(l, en, fr), 13) + config.Reset }
 	pad := strings.Repeat(" ", 13)
 	fmt.Printf("%s %s\n", label("Dictionary", "Dictionnaire"), fmt.Sprintf(msg(l, "%s services, %s known ports", "%s services, %s ports connus"),
 		number(l, len(a.Dict.All())), number(l, len(a.Dict.Ports()))))
@@ -353,7 +353,12 @@ func runAIModel(args []string) int {
 	}
 	if len(st.Scores) > 0 {
 		fmt.Printf("\n%s%s%s\n", config.Bold, msg(l, "On banners it never saw:", "Sur des bannières qu'elle n'a jamais vues :"), config.Reset)
-		fmt.Printf("  %-34s %9s %9s %9s\n", "", msg(l, "service", "service"), msg(l, "product", "produit"), msg(l, "ports", "ports"))
+		// Columns are padded by textwidth, not by %-34s: a translated label
+		// can hold characters that take no column, or two.
+		row := func(name, a, b, c string) {
+			fmt.Printf("  %s %s %s %s\n", textwidth.PadRight(name, 34), textwidth.PadLeft(a, 9), textwidth.PadLeft(b, 9), textwidth.PadLeft(c, 9))
+		}
+		row("", msg(l, "service", "service"), msg(l, "product", "produit"), msg(l, "ports", "ports"))
 		for _, sc := range st.Scores {
 			name := sc.Condition
 			exact := percent(l, sc.Exact)
@@ -365,7 +370,7 @@ func runAIModel(args []string) int {
 					}
 				}
 			}
-			fmt.Printf("  %-34s %9s %9s %9s\n", name, percent(l, sc.Protocol), exact, percent(l, sc.Detector))
+			row(name, percent(l, sc.Protocol), exact, percent(l, sc.Detector))
 		}
 		printItem(config.Gray+"  ", msg(l,
 			"service: the right kind of service; product: the right software; ports: tcpcat's signatures and port conventions alone",
@@ -472,8 +477,8 @@ func renderFindings(rep ai.Report, withChecks bool) {
 
 func printWrapped(label, text string) {
 	const width = 80
-	prefix := fmt.Sprintf("     %s%-8s%s ", config.Gray, label, config.Reset)
-	pad := strings.Repeat(" ", 14) // the visible width of prefix
+	prefix := "     " + config.Gray + textwidth.PadRight(label, 8) + config.Reset + " "
+	pad := strings.Repeat(" ", textwidth.String(stripANSI(prefix)))
 	var line []string
 	n, first := 0, true
 	flush := func() {
@@ -485,14 +490,14 @@ func printWrapped(label, text string) {
 		line, n = nil, 0
 	}
 	for _, w := range strings.Fields(text) {
-		if n > 0 && n+1+utf8.RuneCountInString(w) > width {
+		if n > 0 && n+1+textwidth.String(w) > width {
 			flush()
 		}
 		if n > 0 {
 			n++
 		}
 		line = append(line, w)
-		n += utf8.RuneCountInString(w)
+		n += textwidth.String(w)
 	}
 	if len(line) > 0 || first {
 		flush()
@@ -650,12 +655,12 @@ func renderDeepReport(d ai.DeepReport) {
 // printItem prints text after prefix, wrapped at 92 columns with a hanging
 // indent under the text.
 func printItem(prefix, text string) {
-	visible := len([]rune(stripANSI(prefix)))
+	visible := textwidth.String(stripANSI(prefix))
 	pad := strings.Repeat(" ", visible)
 	line, n := prefix, visible
 	// Only plain spaces break a line: a no-break space holds "9 878" together.
 	for _, w := range strings.FieldsFunc(text, func(r rune) bool { return r == ' ' || r == '\t' || r == '\n' }) {
-		k := len([]rune(w))
+		k := textwidth.String(w)
 		if n > visible && n+1+k > 92 {
 			fmt.Println(line)
 			line, n = pad, visible
@@ -684,7 +689,7 @@ func printChecks(l string, checks []ai.Check) {
 		case ai.CheckNote:
 			mark = config.Yellow + "•" + config.Reset
 		}
-		printItem("     "+config.Gray+fmt.Sprintf("%-8s", msg(l, "check", "contrôle"))+config.Reset+" "+mark+" ", c.Text)
+		printItem("     "+config.Gray+textwidth.PadRight(msg(l, "check", "contrôle"), 8)+config.Reset+" "+mark+" ", c.Text)
 		if c.Kind == ai.CheckIssue && c.Fix != "" {
 			// What to do about it, under it: the plan refers here for the
 			// long fixes (exact sshd_config lines).

@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/NycolazSec/tcpcat/internal/ai"
+	"github.com/NycolazSec/tcpcat/internal/textwidth"
 )
 
 // phraseDirs hold the command line's phrases: msg(lang, en, fr) calls and
@@ -320,7 +321,7 @@ func status(root string) error {
 				done++
 			}
 		}
-		fmt.Printf("%-8s %-14s %3d%% (%d/%d)\n", code, l.Name, 100*done/total, done, total)
+		fmt.Printf("%-8s %s %3d%% (%d/%d)\n", code, textwidth.PadRight(l.Name, 14), 100*done/total, done, total)
 	}
 	return nil
 }
