@@ -70,6 +70,7 @@ var messages = map[string][2]string{
 	"count-closed":   {"%d closed (RST)", "%d fermé(s) (RST)"},
 	"count-dropped":  {"%d dropped silently", "%d filtré(s) en silence"},
 	"count-rejected": {"%d rejected (ICMP)", "%d refusé(s) par ICMP"},
+	"count-no-route": {"%d unreachable (no route)", "%d injoignable(s) (pas de route)"},
 }
 
 func tr(lang, key string, args ...any) string {

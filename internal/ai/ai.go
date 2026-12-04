@@ -118,8 +118,24 @@ func (a *Analyzer) Analyze(results []scan.TargetResult, opt Options) Report {
 		opt.Vantage = Internet
 	}
 	rep := Report{Vantage: opt.Vantage, Lang: opt.Lang, Story: scanStory(results, opt.Lang)}
+	if absent := noRouteHosts(results); len(absent) > 0 {
+		rep.Alerts = append(rep.Alerts, tr(opt.Lang, "alert-no-route", hostList(opt.Lang, absent)))
+	}
+	// Hosts on which every port tested stayed silent share one alert.
+	var blindTested []int
+	blindByTested := map[int][]string{}
 	for _, h := range blindHosts(results) {
-		alert := tr(opt.Lang, "alert-blind", h.host, h.tested)
+		if blindByTested[h.tested] == nil {
+			blindTested = append(blindTested, h.tested)
+		}
+		blindByTested[h.tested] = append(blindByTested[h.tested], h.host)
+	}
+	for _, tested := range blindTested {
+		key := "alert-blind"
+		if opt.Vantage == Internal {
+			key = "alert-blind-internal" // most often, no machine at all
+		}
+		alert := tr(opt.Lang, key, hostList(opt.Lang, blindByTested[tested]), tested)
 		if opt.BehindNAT {
 			alert += " " + tr(opt.Lang, "alert-blind-nat")
 		}
@@ -188,9 +204,16 @@ func blindHosts(results []scan.TargetResult) []blindHost {
 			c.filtered++
 		}
 	}
+	absent := map[string]bool{}
+	for _, h := range noRouteHosts(results) {
+		absent[h] = true // no machine there: not one that ignores you
+	}
 	var out []blindHost
 	for _, h := range order {
 		c := counts[h]
+		if absent[h] {
+			continue
+		}
 		if tested := c.open + c.closed + c.filtered; c.open == 0 && c.filtered >= 3 && c.closed <= 1 {
 			out = append(out, blindHost{h, tested})
 		}

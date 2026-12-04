@@ -23,10 +23,9 @@ type bannerSignature struct {
 	Pattern *regexp.Regexp
 
 	// Binary marks a signature whose underlying protocol isn't itself a
-	// text banner -- MySQL/MariaDB's wire handshake and Telnet's IAC
-	// negotiation both lead with a raw binary packet (length header,
-	// sequence byte, salt/capability bytes for MySQL; IAC control bytes
-	// for Telnet) that the regex happens to find a match inside. Those
+	// text banner -- MySQL/MariaDB's wire handshake leads with a raw binary
+	// packet (length header, sequence byte, salt/capability bytes) that the
+	// regex happens to find a match inside. Those
 	// surrounding bytes are not something a human would ever read as a
 	// banner -- often illegible control characters, sometimes printable
 	// ASCII by pure chance -- so the caller reports just the matched
@@ -78,7 +77,11 @@ var bannerSignatures = []bannerSignature{
 	{"mariadb", regexp.MustCompile(`(?i)([\d.]+)-MariaDB[\w.:+~-]*`), true},
 
 	// --- Other common daemons ---
-	{"telnet", regexp.MustCompile(`(?i)^\xff[\xfb-\xfe]`), true}, // Telnet IAC negotiation
+	// (Telnet's IAC negotiation is recognised on its bytes, before this
+	// table: see the banner grab in engine.go.)
+	// The dialect an SMB2 NEGOTIATE got back ("SMB 2.1"), as probeSMB stores
+	// it: a protocol version, not the software's, so nothing is captured.
+	{"microsoft-ds", regexp.MustCompile(`^SMB [23]\.\d(?:\.\d+)?$`), false},
 }
 
 // matchBannerSignature runs the signature table against a banner and, on

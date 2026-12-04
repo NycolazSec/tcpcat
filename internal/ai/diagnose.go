@@ -41,10 +41,10 @@ const diagMaxHosts = 8
 var speaksFirst = map[string]bool{"ssh": true, "ftp": true, "smtp": true, "pop3": true, "imap": true, "telnet": true, "mysql": true, "vnc": true}
 
 type portCounts struct {
-	open, closed, dropped, rejected int
-	closedPorts, rejectedPorts      []int
-	maxOpenMs                       float64
-	droppedMs                       []float64
+	open, closed, dropped, rejected, noRoute int
+	closedPorts, rejectedPorts               []int
+	maxOpenMs                                float64
+	droppedMs                                []float64
 }
 
 // rejectedReason reports a refusal announced by an ICMP error: a firewall
@@ -53,6 +53,33 @@ func rejectedReason(reason string) bool {
 	r := strings.ToLower(reason)
 	return strings.Contains(r, "icmp") || strings.Contains(r, "unreachable") ||
 		strings.Contains(r, "no route") || strings.Contains(r, "prohibited")
+}
+
+// noRouteReason reports a connection the system gave up on before any
+// port was reached: nothing answered for the address itself (on a local
+// network, no machine replied to ARP) or a router said there is no way
+// there ("no route to host", "host is down" on macOS).
+func noRouteReason(reason string) bool {
+	r := strings.ToLower(reason)
+	return strings.Contains(r, "no route to host") || strings.Contains(r, "host is down") ||
+		strings.Contains(r, "host is unreachable") || strings.Contains(r, "network is unreachable")
+}
+
+// noRouteHosts are the addresses where ports got "no route" and none
+// answered: no machine is there. The first connections to such an address
+// time out while the system looks for it (ARP gives up after about three
+// seconds); the ones after fail at once with "no route". A host with ports
+// that answered and others refused that way has a firewall rejecting them
+// instead (an ICMP host-prohibited reads the same to connect()).
+func noRouteHosts(results []scan.TargetResult) []string {
+	counts, order := countPorts(results)
+	var out []string
+	for _, h := range order {
+		if c := counts[h]; c.noRoute > 0 && c.open+c.closed+c.rejected == 0 {
+			out = append(out, h)
+		}
+	}
+	return out
 }
 
 func countPorts(results []scan.TargetResult) (map[string]*portCounts, []string) {
@@ -72,12 +99,23 @@ func countPorts(results []scan.TargetResult) (map[string]*portCounts, []string) 
 		case strings.EqualFold(r.State, "CLOSED"):
 			c.closed++
 			c.closedPorts = append(c.closedPorts, r.Port)
+		case noRouteReason(r.Reason):
+			c.noRoute++
+			c.rejectedPorts = append(c.rejectedPorts, r.Port)
 		case rejectedReason(r.Reason):
 			c.rejected++
 			c.rejectedPorts = append(c.rejectedPorts, r.Port)
 		default:
 			c.dropped++
 			c.droppedMs = append(c.droppedMs, r.LatencyMs)
+		}
+	}
+	// "No route" on some ports of a machine that answers on others is a
+	// firewall refusing them, not a missing machine.
+	for _, c := range counts {
+		if c.noRoute > 0 && c.open+c.closed+c.rejected > 0 {
+			c.rejected += c.noRoute
+			c.noRoute = 0
 		}
 	}
 	return counts, order
@@ -108,7 +146,8 @@ func scanStory(results []scan.TargetResult, lang string) []string {
 		note := func(text string) { add(&notes, h, text) }
 		switch {
 		case c.open+c.closed+c.rejected == 0:
-			// Nothing answered: the alert says what that means.
+			// Nothing answered, or no machine is there: the alert says
+			// what that means.
 		case c.rejected > 0:
 			note(tr(lang, "story-reject", joinPorts(c.rejectedPorts)))
 		case c.closed > 0 && c.dropped == 0:
@@ -191,6 +230,7 @@ func countLine(lang string, c *portCounts) string {
 	add(c.closed, "count-closed", "fermé", " (RST)")
 	add(c.dropped, "count-dropped", "filtré", " en silence")
 	add(c.rejected, "count-rejected", "refusé", " par ICMP")
+	add(c.noRoute, "count-no-route", "injoignable", " (pas de route)")
 	return strings.Join(parts, ", ")
 }
 

@@ -77,6 +77,10 @@ func init() {
 		"plan-see-below": {"the full fix is in the port's detail below", "le correctif complet est dans le détail du port, plus bas"},
 		"colon":          {": ", " : "},
 
+		"alert-blind-internal": {"%s: all %d ports tested are filtered. Inside a network, it most often means that no machine uses the address: nothing answered the scanner's ARP request, so its connections timed out. Otherwise the machine is off, or a firewall on it drops everything from your address.",
+			"%s : les %d ports testés sont tous filtrés. À l'intérieur d'un réseau, cela veut le plus souvent dire qu'aucune machine n'utilise cette adresse : personne n'a répondu à la requête ARP du scanner, et ses connexions ont expiré. Sinon, la machine est éteinte, ou un pare-feu sur elle jette tout ce qui vient de votre adresse."},
+		"alert-no-route": {"Nothing answers at %s: the system found no route to it (on a local network, no machine replied to ARP). The address is probably unused; if a machine should be there, it is off or unplugged.",
+			"Rien ne répond à %s : le système n'a trouvé aucune route (sur un réseau local, aucune machine n'a répondu à l'ARP). L'adresse est sans doute inutilisée ; si une machine doit s'y trouver, elle est éteinte ou débranchée."},
 		"alert-blind": {"%s: all %d ports tested are filtered. Either the machine is off, or it (or a firewall on the way) is ignoring your address, for instance after spotting the scan, or it only opens to a VPN or after a port-knocking sequence. This scan cannot tell what the machine exposes: check again from another connection (a phone's hotspot, for instance).",
 			"%s : les %d ports testés sont tous filtrés. Soit la machine est éteinte, soit elle (ou un pare-feu sur le chemin) ignore votre adresse, par exemple après avoir repéré le scan, soit elle ne s'ouvre qu'à un VPN ou après une séquence de port-knocking. Ce scan ne permet pas de savoir ce qu'elle expose : revérifiez depuis une autre connexion (le partage de connexion d'un téléphone, par exemple)."},
 		// How the scan went (scanStory) and what the thorough analysis checked (diagnose).

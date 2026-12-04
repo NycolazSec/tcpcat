@@ -57,6 +57,28 @@ Full diffs for every release are available via GitHub's
   appears twice in the plan.
 - A finding no longer ends with "the most serious:" and nothing after it
   when none of the version's known flaws is rated 7 or more.
+- An FTP server whose greeting does not say "FTP" (`220 Floor 2 copier`) is
+  no longer reported as a mail server. When the greeting names neither,
+  tcpcat sends `FEAT`, which FTP servers answer and mail servers refuse,
+  and falls back to the port.
+- "SMBv1 is enabled" is no longer reported for a server that turned SMB1
+  off: Samba answers the SMB1 request with "none of your dialects", which
+  was read as SMB1 in use.
+- A Telnet service that starts with option negotiation, as busybox
+  `telnetd` does, is no longer reported as silent. tcpcat refuses the
+  options and keeps the login prompt that follows as the banner. The
+  Telnet banner signature had never matched, since a Go regexp reads the
+  0xFF byte as an invalid character.
+- An SMB port whose dialect the SMB2 probe read (`SMB 2.1`) is identified
+  by that probe, not "by its port only".
+- The banner of a Redis that answered INFO is its version
+  (`redis_version:7.4.12`), not the reply's length (`$5516`).
+- Scanning from inside a network, an address where every port stayed
+  silent no longer suggests that a firewall ignores you first. The alert
+  says that, inside a network, it most often means no machine uses the
+  address, and addresses in that case share one alert. An address that
+  got "no route to host" is reported as having no machine, not as a
+  firewall refusing ports.
 
 ## [1.12.0] - 2026-12-04
 
