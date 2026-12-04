@@ -205,6 +205,9 @@ messages:
   # en: the detector named it %q; the evidence above wins
   # fr: le détecteur l'avait nommé %q ; les preuves ci-dessus l'emportent
   ev-disagree: "el detector lo llamó %q; manda la evidencia de arriba"
+  # en: the banner model read it as %q; the probe wins
+  # fr: le modèle lisait plutôt %q dans la bannière ; la sonde l'emporte
+  ev-disagree-model: "el modelo leía más bien %q en el banner; la sonda gana"
   # en: in CISA's catalog of exploited vulnerabilities: %s
   # fr: dans le catalogue CISA des failles exploitées : %s
   ev-kev: "en el catálogo de vulnerabilidades explotadas de CISA: %s"
