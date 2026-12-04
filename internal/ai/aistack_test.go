@@ -61,3 +61,18 @@ func withFindings(r scan.TargetResult, f ...string) scan.TargetResult {
 	r.Findings = f
 	return r
 }
+
+// A firewall rule does not close a port Docker publishes, and AI servers
+// often run in Docker: the fix to close a private service says so.
+func TestPrivateFixCoversDocker(t *testing.T) {
+	a := analyzer(t)
+	for lang, want := range map[string]string{
+		"en": "-p 127.0.0.1:11434:<container port>",
+		"fr": "-p 127.0.0.1:11434:<port du conteneur>",
+	} {
+		rep := a.Analyze([]scan.TargetResult{open(11434, "ollama", "")}, Options{Lang: lang, Vantage: Internet})
+		if f := find(t, rep, 11434); f.Verdict != Fix || !strings.Contains(f.Fix, want) {
+			t.Errorf("%s: fix %q lacks %q", lang, f.Fix, want)
+		}
+	}
+}

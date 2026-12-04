@@ -121,7 +121,26 @@ func summarize(target string, e explain.Entry) string {
 // loopback, and carries a commented template the operator edits to allow the
 // source networks that legitimately need it. The drop line is safe to apply
 // as-is; the accept line must be reviewed first (hence it is a comment).
+//
+// A port Docker publishes, or any forwarded port, is rewritten towards its
+// container or pod before the input hook: an input rule would never see its
+// connections. Those get a comment that says so instead of a rule that
+// looks like a fix and is not one.
 func nftablesRule(target string, e explain.Entry) string {
+	if e.Owner != nil && e.Owner.Process == "docker-proxy" {
+		to := e.Owner.ForwardsTo
+		if to == "" {
+			to = "a container"
+		}
+		return fmt.Sprintf("# Docker publishes port %d (-> %s): its connections are forwarded to the container\n"+
+			"# before the input hook, so an input drop rule would not close it. Publish it on\n"+
+			"# 127.0.0.1 instead (-p 127.0.0.1:%d:<container port>), as the rebind hint says.", e.Port, to, e.Port)
+	}
+	if e.Class == explain.Forwarded {
+		return fmt.Sprintf("# Port %d is forwarded (Kubernetes, Docker or another DNAT rule): its connections\n"+
+			"# do not reach the input hook, so an input drop rule would not close it. Close it\n"+
+			"# where it is forwarded, as the rebind hint says.", e.Port)
+	}
 	family := "ip"
 	if ip := net.ParseIP(target); ip != nil && ip.To4() == nil {
 		family = "ip6"

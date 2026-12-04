@@ -508,7 +508,7 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 		f.Severity, f.Verdict = s.Risk, Fix
 		f.Title = tr(lang, "title-private", name)
 		f.Why = s.Why.In(lang)
-		f.Fix = joinSentences(tr(lang, "fix-private", r.Port), s.Hint.In(lang))
+		f.Fix = joinSentences(tr(lang, "fix-private", r.Port), tr(lang, "fix-docker", r.Port), s.Hint.In(lang))
 		// An admin port is often opened to its admin's own address: the
 		// scan may be the only one that gets through.
 		f.Evidence = append(f.Evidence, tr(lang, "ev-allowlist"))

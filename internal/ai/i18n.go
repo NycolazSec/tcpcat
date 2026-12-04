@@ -30,6 +30,10 @@ var messages = map[string][2]string{
 
 	"fix-private": {"Close port %d to the internet: make the service listen on 127.0.0.1 or a private address, or drop the port in the firewall (nft add rule inet filter input tcp dport %[1]d drop).",
 		"Fermez le port %d à Internet : faites écouter le service sur 127.0.0.1 ou une adresse privée, ou bloquez le port au pare-feu (nft add rule inet filter input tcp dport %[1]d drop)."},
+	// A port Docker publishes is forwarded to the container before the host's
+	// input rules see it, so the rule above does not close it.
+	"fix-docker": {"If Docker publishes the port, that firewall rule does not stop it: publish it on 127.0.0.1 only (-p 127.0.0.1:%d:<container port>).",
+		"Si Docker publie le port, cette règle de pare-feu ne l'arrête pas : publiez-le sur 127.0.0.1 seulement (-p 127.0.0.1:%d:<port du conteneur>)."},
 	"fix-restricted": {"Allow port %d only from addresses you trust (firewall allow-list) or through a VPN.",
 		"N'autorisez le port %d que depuis des adresses de confiance (liste blanche du pare-feu) ou via un VPN."},
 	"fix-internal": {"Check that it asks for a password or a certificate, even on the internal network.",

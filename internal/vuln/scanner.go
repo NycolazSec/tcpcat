@@ -142,6 +142,18 @@ func SeverityForCVSS(score float64) string {
 	}
 }
 
+// osAdvisoryPrefixes are the record prefixes of each distribution tcpcat
+// can name. Records of other distributions are left out on that host.
+var osAdvisoryPrefixes = map[string][]string{
+	"ubuntu": {"UBUNTU-"},
+	"debian": {"DEBIAN-"},
+	"alpine": {"ALPINE-"},
+	"amazon": {"ALSA-", "AZL-"},
+}
+
+// FilterRelevantCVEs keeps the records that apply to a host running
+// detectedOS: CVE and GHSA records, and that distribution's own advisories.
+// When the OS is "unknown", it keeps the records rated 5.0 or more instead.
 func FilterRelevantCVEs(vulns []Vulnerability, detectedOS string) []Vulnerability {
 	if detectedOS == "unknown" {
 		var filtered []Vulnerability
@@ -153,15 +165,7 @@ func FilterRelevantCVEs(vulns []Vulnerability, detectedOS string) []Vulnerabilit
 		return filtered
 	}
 
-	osPrefixes := map[string][]string{
-		"ubuntu": {"UBUNTU-"},
-		"debian": {"DEBIAN-"},
-		"alpine": {"ALPINE-"},
-		"amazon": {"ALSA-", "AZL-"},
-	}
-
-	relevantPrefixes := osPrefixes[detectedOS]
-	relevantPrefixes = append(relevantPrefixes, "CVE-", "GHSA-")
+	relevantPrefixes := append([]string{"CVE-", "GHSA-"}, osAdvisoryPrefixes[detectedOS]...)
 
 	var filteredVulns []Vulnerability
 	for _, vuln := range vulns {
@@ -178,4 +182,17 @@ func FilterRelevantCVEs(vulns []Vulnerability, detectedOS string) []Vulnerabilit
 		}
 	}
 	return filteredVulns
+}
+
+// ExclusionReason says why FilterRelevantCVEs left records out for
+// detectedOS, for the line that counts them.
+func ExclusionReason(detectedOS string) string {
+	switch {
+	case detectedOS == "unknown":
+		return "rated below 5.0, the OS is unknown"
+	case osAdvisoryPrefixes[detectedOS] != nil:
+		return "not applicable to " + detectedOS
+	default:
+		return "distribution advisories, and the host's distribution was not identified"
+	}
 }

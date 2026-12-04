@@ -235,6 +235,9 @@ messages:
   # en: Start the API server with --anonymous-auth=false, or remove the RBAC bindings that grant system:anonymous.
   # fr: Lancez le serveur d'API avec --anonymous-auth=false, ou retirez les droits RBAC accordés à system:anonymous.
   fix-api-anonymous: "Inicia el servidor de la API con --anonymous-auth=false, o quita los RBAC bindings que le dan permisos a system:anonymous."
+  # en: If Docker publishes the port, that firewall rule does not stop it: publish it on 127.0.0.1 only (-p 127.0.0.1:%d:<container port>).
+  # fr: Si Docker publie le port, cette règle de pare-feu ne l'arrête pas : publiez-le sur 127.0.0.1 seulement (-p 127.0.0.1:%d:<port du conteneur>).
+  fix-docker: "Si Docker publica el puerto, esa regla del firewall no lo detiene: publícalo solo en 127.0.0.1 (-p 127.0.0.1:%d:<puerto del contenedor>)."
   # en: Redirect every plain-HTTP request to HTTPS (301) and add Strict-Transport-Security.
   # fr: Redirigez toute requête HTTP vers HTTPS (301) et ajoutez Strict-Transport-Security.
   fix-http-redirect: "Redirige toda solicitud HTTP sin cifrar a HTTPS (301) y agrega Strict-Transport-Security."

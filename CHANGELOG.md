@@ -16,6 +16,19 @@ Full diffs for every release are available via GitHub's
   `tcpcat mcp`, and list the four languages of the AI.
 - The BlackArch PKGBUILD copy follows 1.12.0.
 
+### Fixed
+- When tcpcat's AI tells you to close a port, it now adds that a firewall
+  rule does not stop a port Docker publishes, and how to publish it on
+  127.0.0.1 instead (`-p 127.0.0.1:<port>:<container port>`). Docker
+  forwards those connections to the container before the host's input rules
+  see them.
+- `tcpcat explain --remediate` no longer writes an nftables input rule for a
+  port that Docker publishes or another rule forwards, since that rule would
+  not close it. It writes a comment that says so and points to the rebind
+  hint.
+- The CVE line of a scan no longer ends with "not applicable to )" when no
+  OS was identified. It says which records were left out and why.
+
 ## [1.12.0] - 2026-12-04
 
 ### Added

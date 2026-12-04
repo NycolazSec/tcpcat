@@ -214,3 +214,29 @@ func TestNetworkPolicyNamesAreDistinctPerPod(t *testing.T) {
 		t.Errorf("policyName(long) = %q (%d chars), want at most 253 ending in the port", long, len(long))
 	}
 }
+
+// Docker forwards a published port to the container before the input hook:
+// an input drop would look like a fix and change nothing.
+func TestForwardedPortGetsNoInputRule(t *testing.T) {
+	for _, e := range []explain.Entry{
+		{Port: 11434, Class: explain.Exposed, Owner: &inventory.Owner{Process: "docker-proxy", ForwardsTo: "172.17.0.2:11434"}},
+		{Port: 8080, Class: explain.Forwarded},
+	} {
+		b, ok := For("203.0.113.5", e, nil, epoch)
+		if !ok {
+			t.Fatalf("port %d: expected a bundle", e.Port)
+		}
+		for _, line := range strings.Split(b.Nftables, "\n") {
+			if !strings.HasPrefix(line, "#") {
+				t.Errorf("port %d: a live rule that cannot close a forwarded port: %q", e.Port, line)
+			}
+		}
+		if !strings.Contains(b.Nftables, "would not close it") {
+			t.Errorf("port %d: the comment does not say why:\n%s", e.Port, b.Nftables)
+		}
+	}
+	b, _ := For("203.0.113.5", explain.Entry{Port: 11434, Class: explain.Exposed, Owner: &inventory.Owner{Process: "docker-proxy", ForwardsTo: "172.17.0.2:11434"}}, nil, epoch)
+	if !strings.Contains(b.Nftables, "-p 127.0.0.1:11434:") || !strings.Contains(b.Nftables, "172.17.0.2:11434") {
+		t.Errorf("docker-proxy: want the loopback publish and the container address:\n%s", b.Nftables)
+	}
+}

@@ -306,3 +306,25 @@ func TestAnnotateApplicabilityFlagsOpenSSHClientTools(t *testing.T) {
 		}
 	}
 }
+
+// The line that counts the left-out records says why, even when no OS was
+// identified ("not applicable to )" before).
+func TestExclusionReason(t *testing.T) {
+	vulns := []Vulnerability{{ID: "CVE-2026-1"}, {ID: "UBUNTU-CVE-2026-1"}, {ID: "MINI-abcd-1234"}, {ID: "CGA-wxyz-5678"}}
+	for _, tc := range []struct {
+		os, want string
+		kept     int
+	}{
+		{"ubuntu", "not applicable to ubuntu", 2},
+		{"", "distribution advisories, and the host's distribution was not identified", 1},
+		{"Linux", "distribution advisories, and the host's distribution was not identified", 1},
+		{"unknown", "rated below 5.0, the OS is unknown", 0},
+	} {
+		if got := ExclusionReason(tc.os); got != tc.want {
+			t.Errorf("ExclusionReason(%q) = %q, want %q", tc.os, got, tc.want)
+		}
+		if got := len(FilterRelevantCVEs(vulns, tc.os)); got != tc.kept {
+			t.Errorf("FilterRelevantCVEs(%q) kept %d, want %d", tc.os, got, tc.kept)
+		}
+	}
+}

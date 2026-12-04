@@ -847,11 +847,11 @@ func main() {
 								config.Gray, len(vulnerabilities)-maxCVEShown, config.Reset)
 						}
 						if filteredCount > 0 {
-							fmt.Printf("    %s[~] %d additional vulnerabilities excluded (not applicable to %s)%s\n", config.Red, filteredCount, r.OS, config.Reset)
+							fmt.Printf("    %s[~] %d additional vulnerabilities excluded (%s)%s\n", config.Red, filteredCount, vuln.ExclusionReason(r.OS), config.Reset)
 						}
 					} else if initialCount > 0 {
-						fmt.Printf("%s[+] %s:%-5d - 0 vulnerabilities found for %s %s (%d excluded, not applicable to %s)%s\n",
-							config.White, r.IP, r.Port, r.Service, r.Version, filteredCount, r.OS, config.Reset)
+						fmt.Printf("%s[+] %s:%-5d - 0 vulnerabilities found for %s %s (%d excluded: %s)%s\n",
+							config.White, r.IP, r.Port, r.Service, r.Version, filteredCount, vuln.ExclusionReason(r.OS), config.Reset)
 					} else {
 						fmt.Printf("%s[+] %s:%-5d - 0 vulnerabilities found for %s %s%s\n", config.White, r.IP, r.Port, r.Service, r.Version, config.Reset)
 					}
