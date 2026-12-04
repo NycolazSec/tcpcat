@@ -10,6 +10,8 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-04
+
 ### Changed
 - The Kali packaging metadata (`debian/`) follows 1.12.0. The description
   and the man page cover the self-hosted AI checks, `--profile` and
@@ -1378,7 +1380,8 @@ Full diffs for every release are available via GitHub's
   visibility-testing controls, and a WASM-based scripting engine for custom
   detectors and exploit modules.
 
-[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/NycolazSec/tcpcat/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/NycolazSec/tcpcat/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/NycolazSec/tcpcat/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/NycolazSec/tcpcat/compare/v1.9.0...v1.10.0
