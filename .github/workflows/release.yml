@@ -61,6 +61,58 @@ jobs:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           # AUR_KEY: ${{ secrets.AUR_KEY }}
 
+  # Official MCP Registry (registry.modelcontextprotocol.io): publish
+  # server.json for this release once goreleaser has pushed the container
+  # image, which carries the io.modelcontextprotocol.server.name label the
+  # registry checks. GitHub OIDC proves the io.github.NycolazSec namespace,
+  # so no secret is involved. mcp-publisher is pinned and its Sigstore
+  # bundle verified before it runs.
+  mcp-registry:
+    needs: goreleaser
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Point server.json at this release
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          jq --arg v "$version" \
+            '.version = $v | .packages[0].identifier = "ghcr.io/nycolazsec/tcpcat:" + $v' \
+            server.json > server.json.tmp
+          mv server.json.tmp server.json
+          jq -r '.version, .packages[0].identifier' server.json
+
+      - name: Log in to the MCP Registry (GitHub OIDC)
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to the MCP Registry
+        run: ./mcp-publisher publish
+
   # macOS installers (.dmg + .pkg). The build cross-compiles both
   # architectures and merges them with lipo, so any macOS runner will do.
   # The Intel image is tried first: GitHub has run out of capacity on

@@ -10,6 +10,8 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-04
+
 ### Added
 - `tcpcat mcp` runs tcpcat as an MCP server, so Claude, Cursor or any MCP
   client can check what a server exposes and explain it: `scan`,
@@ -17,6 +19,8 @@ Full diffs for every release are available via GitHub's
   only scans the targets given with `--allow` or `--scope-file`, at most 64
   addresses and 1,000 ports a call, with a TCP connect scan and no option it
   can turn on. Built on the official MCP Go SDK (MCP up to 2026-07-28).
+  Each release publishes it to the official MCP Registry as
+  `io.github.NycolazSec/tcpcat`, run from the container image.
 - tcpcat checks the self-hosted AI stack. On every port that answers HTTP,
   `-sV` recognizes Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, other
   OpenAI-compatible APIs and MCP servers (Streamable HTTP, MCP 2026-07-28 and
@@ -1304,7 +1308,8 @@ Full diffs for every release are available via GitHub's
   visibility-testing controls, and a WASM-based scripting engine for custom
   detectors and exploit modules.
 
-[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/NycolazSec/tcpcat/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/NycolazSec/tcpcat/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/NycolazSec/tcpcat/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/NycolazSec/tcpcat/compare/v1.8.1...v1.9.0

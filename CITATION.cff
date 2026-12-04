@@ -19,8 +19,8 @@ authors:
 repository-code: "https://github.com/NycolazSec/tcpcat"
 url: "https://tcpcat.io"
 license: AGPL-3.0-only
-version: 1.11.0
-date-released: "2026-11-30"
+version: 1.12.0
+date-released: "2026-12-04"
 keywords:
   - network-scanner
   - ebpf

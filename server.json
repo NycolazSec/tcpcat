@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.NycolazSec/tcpcat",
+  "title": "tcpcat",
+  "description": "Know what your servers expose: scan hosts you allow and get a verdict and a fix per open port.",
+  "repository": {
+    "url": "https://github.com/NycolazSec/tcpcat",
+    "source": "github"
+  },
+  "websiteUrl": "https://tcpcat.io",
+  "version": "1.12.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/nycolazsec/tcpcat:1.12.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "named",
+          "name": "--allow",
+          "description": "The only targets the assistant may scan: comma-separated IP addresses, CIDRs or host names. Without it, every scan is refused.",
+          "placeholder": "203.0.113.10,myserver.example.com",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--lang",
+          "description": "Language of the explanations.",
+          "choices": ["en", "fr", "es", "bn"],
+          "default": "en"
+        }
+      ]
+    }
+  ]
+}

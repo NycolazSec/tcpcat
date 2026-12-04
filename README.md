@@ -423,6 +423,25 @@ Claude Desktop, Cursor and other clients (`mcpServers` in their configuration):
 }
 ```
 
+With Docker, without installing tcpcat (the image the
+[official MCP Registry](https://registry.modelcontextprotocol.io) lists as
+`io.github.NycolazSec/tcpcat`):
+
+```json
+{
+  "mcpServers": {
+    "tcpcat": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/nycolazsec/tcpcat:latest",
+               "mcp", "--allow", "203.0.113.10,myserver.example.com"]
+    }
+  }
+}
+```
+
+In a container, `localhost` is the container itself: give your server's
+address or name.
+
 It speaks MCP over stdin and stdout, through the
 [official Go SDK](https://github.com/modelcontextprotocol/go-sdk), up to the
 2026-07-28 revision. Scan progress goes to standard error, which clients keep

@@ -71,6 +71,8 @@ dockers:
       - "--label=org.opencontainers.image.source=https://github.com/NycolazSec/tcpcat"
       - "--label=org.opencontainers.image.url=https://tcpcat.io"
       - "--label=org.opencontainers.image.licenses=AGPL-3.0-only"
+      # The official MCP Registry checks this label against server.json.
+      - "--label=io.modelcontextprotocol.server.name=io.github.NycolazSec/tcpcat"
   - id: tcpcat-arm64
     goos: linux
     goarch: arm64
@@ -87,6 +89,8 @@ dockers:
       - "--label=org.opencontainers.image.source=https://github.com/NycolazSec/tcpcat"
       - "--label=org.opencontainers.image.url=https://tcpcat.io"
       - "--label=org.opencontainers.image.licenses=AGPL-3.0-only"
+      # The official MCP Registry checks this label against server.json.
+      - "--label=io.modelcontextprotocol.server.name=io.github.NycolazSec/tcpcat"
 
 docker_manifests:
   - name_template: "ghcr.io/nycolazsec/tcpcat:{{ .Version }}"
