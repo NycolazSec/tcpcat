@@ -11,6 +11,14 @@ Full diffs for every release are available via GitHub's
 ## [Unreleased]
 
 ### Added
+- tcpcat checks the self-hosted AI stack. On every port that answers HTTP,
+  `-sV` recognizes Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, other
+  OpenAI-compatible APIs and MCP servers (Streamable HTTP, MCP 2026-07-28 and
+  earlier, and the older SSE transport), with read-only questions, and says
+  what their answers prove: models anyone can use, an Open WebUI with login
+  off, no admin yet or open sign-up, an MCP server whose tools anyone can
+  call. `--profile ai` scans the ports this stack uses by default, and
+  tcpcat's AI explains how to close each one.
 - tcpcat's AI recognizes Plex Media Server, whose Remote Access forwards port
   32400 on purpose. Contributed by @jay23606 (#141).
 - tcpcat's AI speaks Bengali (`--ai-lang bn`). Contributed by

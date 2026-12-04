@@ -340,7 +340,7 @@ func DefineFlags(fs *flag.FlagSet, opts *Options) *bool {
 	fs.StringVar(&opts.ScopeFile, "scope-file", "", "Authorized scope file (CIDRs, IPs, or domains)")
 	fs.StringVar(&opts.Resume, "resume", "", "Checkpoint file: skip target/ports already recorded there and append new results (re-run the same command to resume)")
 	fs.StringVar(&opts.ExcludeHost, "exclude", "", "Comma-separated hosts, CIDRs, or names to exclude from the scan")
-	fs.StringVar(&opts.Profile, "profile", "", "Scan profile: safe-production | ot (industrial/OT: slow + per-target latency circuit breaker)")
+	fs.StringVar(&opts.Profile, "profile", "", "Scan profile: safe-production | ot (industrial/OT: slow + per-target latency circuit breaker) | ai (the self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, MCP servers)")
 	fs.StringVar(&opts.AuditLog, "audit-log", "", "Append one audit record per scan to a JSONL file")
 	fs.StringVar(&opts.BaselineFile, "baseline", "", "Prior JSON report used as a comparison baseline")
 	fs.StringVar(&opts.ConfigFile, "config", "", "Load flag defaults from a config file (key: value); command-line flags override it")
@@ -598,6 +598,7 @@ func ParseFlags() (*Options, error) {
 		fmt.Printf("  %s--notify-webhook <url>%s Alert a Discord/Slack/HTTP webhook on changes (requires --baseline)\n", White, Reset)
 		fmt.Printf("  %s--profile safe-production%s Conservative authorized-production profile\n", White, Reset)
 		fmt.Printf("  %s--profile ot%s   Gentle profile for fragile industrial/OT networks (PLC/RTU/ICS)\n", White, Reset)
+		fmt.Printf("  %s--profile ai%s   Check the self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, MCP servers\n", White, Reset)
 		fmt.Printf("  %s--update%s        Check the latest GitHub release and update this binary\n", White, Reset)
 		fmt.Printf("  %s-k, --insecure%s  Allow insecure SSL/TLS connections\n", White, Reset)
 		fmt.Printf("  %s--unsafe-no-limits%s Disable all concurrency limits (DANGEROUS)\n", White, Reset)
@@ -697,8 +698,8 @@ func validateOptions(opts *Options) error {
 	if opts.EvidenceKey != "" && opts.EvidenceOutput == "" {
 		return fmt.Errorf("evidence-key requires --evidence <file>")
 	}
-	if opts.Profile != "" && opts.Profile != "safe-production" && opts.Profile != "ot" {
-		return fmt.Errorf("profile must be safe-production or ot")
+	if opts.Profile != "" && opts.Profile != "safe-production" && opts.Profile != "ot" && opts.Profile != "ai" {
+		return fmt.Errorf("profile must be safe-production, ot or ai")
 	}
 	if opts.UdpPing < 0 || opts.UdpPing > 65535 {
 		return fmt.Errorf("UDP ping port must be 0 or between 1 and 65535")
@@ -776,8 +777,25 @@ func validateOptions(opts *Options) error {
 // a PLC or field controller that must not be stressed.
 var OTDefaultPorts = "102,502,789,1089,1091,1911,1962,2222,2404,2455,4840,4911,9600,20000,20547,34962,34964,44818,47808"
 
+// AIDefaultPorts are where the self-hosted AI stack listens by default, used
+// for --profile ai when the operator gives no -p / --top-ports: web ports
+// (a reverse proxy in front), LM Studio (1234), Open WebUI (3000 as its
+// Docker guide maps it, 8080), LiteLLM (4000), Gradio apps (7860), vLLM and
+// the MCP Python SDK (8000), llama.cpp (8080), ComfyUI (8188), Jupyter
+// (8888) and Ollama (11434).
+var AIDefaultPorts = "80,443,1234,3000,4000,7860,8000,8080,8188,8443,8888,11434"
+
 func ApplyProfile(opts *Options) {
 	switch opts.Profile {
+	case "ai":
+		// Not a gentler or faster scan: the same scan, with service
+		// detection on (that is what asks the AI services who they are) and
+		// their usual ports when none were named.
+		opts.ServiceDetect = true
+		if strings.TrimSpace(opts.Ports) == "" && opts.TopPorts == 0 {
+			opts.Ports = AIDefaultPorts
+		}
+
 	case "safe-production":
 		opts.Timing = 2
 		opts.RateLimit = 300

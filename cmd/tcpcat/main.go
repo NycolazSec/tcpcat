@@ -76,6 +76,7 @@ func condenseList(s string, budget int) string {
 }
 
 func main() {
+	service.ClientVersion = version
 	// Audit subcommands have their own flags and run before the scanner's
 	// flag parsing, which would otherwise read "policy" as a target name.
 	if len(os.Args) > 1 {
@@ -132,6 +133,11 @@ func main() {
 	if opts.Profile == "safe-production" {
 		fmt.Printf("%s[*] Profile: safe-production active -- rate capped at %d pps, timing T%d, evasion/fragmentation/decoys disabled, -sV forced on.%s\n",
 			config.Gray, opts.RateLimit, opts.Timing, config.Reset)
+	}
+
+	if opts.Profile == "ai" {
+		fmt.Printf("%s[*] Profile: ai active -- -sV on; every port that answers HTTP is asked whether it is Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, an OpenAI-compatible API or an MCP server.%s\n",
+			config.Gray, config.Reset)
 	}
 
 	if opts.Profile == "ot" {

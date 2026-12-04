@@ -219,7 +219,7 @@ func TestValidateOptionsRejectsBadValues(t *testing.T) {
 }
 
 func TestValidateOptionsAllowsKnownProfiles(t *testing.T) {
-	for _, p := range []string{"", "safe-production", "ot"} {
+	for _, p := range []string{"", "safe-production", "ot", "ai"} {
 		o := validOptions()
 		o.Profile = p
 		if err := validateOptions(o); err != nil {
@@ -260,5 +260,18 @@ func TestApplyProfileFixesTheWorkerCount(t *testing.T) {
 		if opts.WorkersAuto {
 			t.Errorf("--profile %s left the adaptive probe window on", profile)
 		}
+	}
+}
+
+func TestApplyProfileAI(t *testing.T) {
+	opts := &Options{Profile: "ai"}
+	ApplyProfile(opts)
+	if !opts.ServiceDetect || opts.Ports != AIDefaultPorts {
+		t.Errorf("--profile ai: service detection %v, ports %q", opts.ServiceDetect, opts.Ports)
+	}
+	opts = &Options{Profile: "ai", Ports: "11434"}
+	ApplyProfile(opts)
+	if opts.Ports != "11434" {
+		t.Errorf("--profile ai replaced the ports asked for: %q", opts.Ports)
 	}
 }

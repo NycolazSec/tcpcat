@@ -21,7 +21,7 @@ the system performs, from command-line input to exported report.
 ## Actions (scan pipeline)
 
 1. **Configuration.** Parse flags; splice in `--config` defaults (the command line
-   overrides them); apply a profile (`safe-production`, `ot`); validate options.
+   overrides them); apply a profile (`safe-production`, `ot`, `ai`); validate options.
 2. **Target resolution.** Expand IPs, CIDRs, ranges, hostnames, `-iL` files and
    AWS tag discovery; then restrict to `--scope-file` and drop `--exclude` entries.
 3. **Host discovery.** ICMP, TCP and UDP pings, plus ARP on the local segment

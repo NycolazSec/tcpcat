@@ -1107,6 +1107,121 @@ services:
       en: Keep OLLAMA_HOST on 127.0.0.1 and put an authenticating reverse proxy in front if remote access is needed.
       fr: Gardez OLLAMA_HOST sur 127.0.0.1 et placez un reverse proxy avec authentification devant si un accès distant est nécessaire.
     banners: ["Ollama is running"]
+
+  # The self-hosted AI stack. -sV names these from their own answers (see
+  # internal/service/aistack.go): vLLM, llama.cpp, the OpenAI-compatible API
+  # and the open MCP server are only named when they answered without a key.
+  - id: ai-model-server
+    abstract: true
+    http: true
+    category: ai
+    exposure: private
+    risk: high
+    why:
+      en: It answered without an API key, so anyone can run your models on your hardware, or on your paid account, and use them for anything.
+      fr: "Il a répondu sans clé d'API : n'importe qui peut faire tourner vos modèles sur votre matériel, ou sur votre compte payant, et s'en servir pour n'importe quoi."
+  - id: vllm
+    name: vLLM
+    parent: ai-model-server
+    products: [vllm]
+    what:
+      en: AI model server with an OpenAI-compatible API.
+      fr: Serveur de modèles d'IA avec une API compatible OpenAI.
+    hint:
+      en: Start it with --api-key (or VLLM_API_KEY) and keep its port behind a firewall or a reverse proxy that requires a login.
+      fr: Lancez-le avec --api-key (ou VLLM_API_KEY) et gardez son port derrière un pare-feu ou un reverse proxy qui exige une connexion.
+  - id: llama-cpp
+    name: llama.cpp server
+    name_fr: Serveur llama.cpp
+    parent: ai-model-server
+    products: [llama.cpp, llamacpp, llama-server]
+    what:
+      en: AI model server (llama-server) with an OpenAI-compatible API.
+      fr: Serveur de modèles d'IA (llama-server) avec une API compatible OpenAI.
+    hint:
+      en: Start llama-server with --api-key, and leave --host on 127.0.0.1, its default, unless a firewall or a reverse proxy that requires a login stands in front.
+      fr: Lancez llama-server avec --api-key, et laissez --host sur 127.0.0.1, sa valeur par défaut, sauf si un pare-feu ou un reverse proxy qui exige une connexion est devant.
+  - id: openai-api
+    name: OpenAI-compatible model API
+    name_fr: API de modèles compatible OpenAI
+    parent: ai-model-server
+    products: [openai-api]
+    what:
+      en: AI model server speaking the OpenAI API (LM Studio, LocalAI, a gateway, ...).
+      fr: Serveur de modèles d'IA qui parle l'API d'OpenAI (LM Studio, LocalAI, une passerelle…).
+    why:
+      en: It lists its models to anyone without an API key; a server that does usually runs them for anyone too, on your hardware or your paid account.
+      fr: Il montre ses modèles à n'importe qui sans clé d'API ; un serveur qui fait cela les fait en général tourner pour n'importe qui, sur votre matériel ou votre compte payant.
+    hint:
+      en: Turn on its API key or token setting, and keep its port behind a firewall or a reverse proxy that requires a login.
+      fr: Activez son réglage de clé d'API ou de jeton, et gardez son port derrière un pare-feu ou un reverse proxy qui exige une connexion.
+  - id: open-webui
+    http: true
+    name: Open WebUI
+    category: ai
+    products: [open-webui]
+    exposure: restricted
+    risk: high
+    what:
+      en: Chat interface for AI models (Ollama, OpenAI-compatible APIs).
+      fr: Interface de discussion pour modèles d'IA (Ollama, API compatibles OpenAI).
+    why:
+      en: It holds your conversations and uploaded documents, and every account on it can use the models and paid APIs it is connected to.
+      fr: Elle contient vos conversations et les documents envoyés, et chaque compte peut utiliser les modèles et les API payantes auxquels elle est reliée.
+    hint:
+      en: Create the admin account before it is reachable, keep sign-up off (ENABLE_SIGNUP=False) and login on, and limit it to known addresses or a VPN.
+      fr: Créez le compte administrateur avant de la rendre accessible, laissez l'inscription fermée (ENABLE_SIGNUP=False) et la connexion activée, et limitez-la à des adresses connues ou à un VPN.
+  - id: comfyui
+    http: true
+    name: ComfyUI
+    category: ai
+    ports: [8188]
+    products: [comfyui]
+    exposure: private
+    risk: high
+    what:
+      en: Image and video generation server (node workflows).
+      fr: Serveur de génération d'images et de vidéos (workflows à nœuds).
+    why:
+      en: ComfyUI has no login; anyone who reaches it can run jobs on your GPU and download the images it made.
+      fr: ComfyUI n'a pas de connexion ; n'importe qui peut lancer des tâches sur votre GPU et télécharger les images produites.
+    hint:
+      en: Keep it on 127.0.0.1, its default (no --listen 0.0.0.0 on a reachable machine), and use an SSH tunnel, a VPN, or a reverse proxy that requires a login.
+      fr: Gardez-le sur 127.0.0.1, sa valeur par défaut (pas de --listen 0.0.0.0 sur une machine accessible), et passez par un tunnel SSH, un VPN ou un reverse proxy qui exige une connexion.
+  - id: mcp
+    http: true
+    name: MCP server
+    name_fr: Serveur MCP
+    category: ai
+    products: [mcp]
+    exposure: private
+    risk: high
+    what:
+      en: Gives AI agents tools (Model Context Protocol).
+      fr: Donne des outils aux agents d'IA (Model Context Protocol).
+    why:
+      en: Its tools act with the server's own rights (files, commands, databases, the tokens it holds), and it answered without authentication, so anyone can call them.
+      fr: "Ses outils agissent avec les droits du serveur (fichiers, commandes, bases de données, jetons qu'il détient), et il a répondu sans authentification : n'importe qui peut les appeler."
+    hint:
+      en: Keep it on 127.0.0.1 or a private network, or put MCP authorization (OAuth) in front of it; never publish a server whose tools reach files, commands or secrets.
+      fr: Gardez-le sur 127.0.0.1 ou un réseau privé, ou placez l'autorisation MCP (OAuth) devant ; ne publiez jamais un serveur dont les outils touchent à des fichiers, des commandes ou des secrets.
+  - id: mcp-oauth
+    http: true
+    name: MCP server (authorization required)
+    name_fr: Serveur MCP (autorisation requise)
+    category: ai
+    products: [mcp-oauth]
+    exposure: restricted
+    risk: medium
+    what:
+      en: Gives AI agents tools (Model Context Protocol); asks for an OAuth token.
+      fr: Donne des outils aux agents d'IA (Model Context Protocol) ; demande un jeton OAuth.
+    why:
+      en: It asks for authorization, as a server meant to be reached remotely should; its tools are then only as safe as the tokens it accepts.
+      fr: Il demande une autorisation, comme doit le faire un serveur fait pour être joint à distance ; ses outils ne sont alors sûrs que si les jetons qu'il accepte le sont.
+    hint:
+      en: Limit it to the clients that need it if you can, keep its MCP SDK up to date, and check that it only accepts tokens issued for it (their audience).
+      fr: Limitez-le aux clients qui en ont besoin si possible, tenez son SDK MCP à jour, et vérifiez qu'il n'accepte que les jetons émis pour lui (leur audience).
   - id: minio
     name: MinIO
     parent: admin-web

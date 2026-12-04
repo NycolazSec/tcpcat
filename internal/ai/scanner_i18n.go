@@ -102,6 +102,16 @@ var probeNotes = []struct {
 	{regexp.MustCompile(`^SMB signing is not enabled -- sessions are vulnerable to relay/tampering$`), "la signature SMB n'est pas activée : les sessions sont exposées au relais et à la falsification"},
 	{regexp.MustCompile(`^SMB signing is required$`), "la signature SMB est exigée"},
 	{regexp.MustCompile(`^SMBv1 \(insecure, deprecated since 2014\) is enabled$`), "SMBv1 (non sûr, obsolète depuis 2014) est activé"},
+	// The self-hosted AI stack (internal/service/aistack.go).
+	{regexp.MustCompile(`^no authentication: anyone can use its (\d+) model\(s\)$`), "aucune authentification : n'importe qui peut utiliser ses $1 modèle(s)"},
+	{regexp.MustCompile(`^no API key: anyone can use its (\d+) model\(s\)$`), "aucune clé d'API : n'importe qui peut utiliser ses $1 modèle(s)"},
+	{regexp.MustCompile(`^login turned off \(WEBUI_AUTH=False\): anyone gets in as admin$`), "connexion désactivée (WEBUI_AUTH=False) : n'importe qui entre en administrateur"},
+	{regexp.MustCompile(`^no account yet: the first to sign up becomes admin$`), "aucun compte encore : le premier inscrit devient administrateur"},
+	{regexp.MustCompile(`^sign-up is open to anyone$`), "l'inscription est ouverte à tous"},
+	{regexp.MustCompile(`^no login: anyone can run jobs on it and see its images$`), "pas de connexion : n'importe qui peut y lancer des tâches et voir ses images"},
+	{regexp.MustCompile(`^no authentication: anyone can call its (\d+) tool\(s\)$`), "aucune authentification : n'importe qui peut appeler ses $1 outil(s)"},
+	{regexp.MustCompile(`^no authentication: anyone can connect$`), "aucune authentification : n'importe qui peut se connecter"},
+	{regexp.MustCompile(`^no authentication: anyone can connect \(old SSE transport\)$`), "aucune authentification : n'importe qui peut se connecter (ancien transport SSE)"},
 }
 
 // localNote translates one of the probes' warnings.

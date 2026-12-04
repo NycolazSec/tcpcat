@@ -14,7 +14,8 @@ import (
 // Kubernetes API on 6443, Pterodactyl Wings on 8080 over TLS). When the
 // passive read got nothing and no port-specific probe applies, DetectService
 // sends one HTTP request, the way Nmap's GetRequest probe does, and follows
-// the server if it says the port speaks TLS.
+// the server if it says the port speaks TLS. A web answer is then checked
+// for the self-hosted AI stack (aistack.go).
 
 // probeHTTPFallback sends "GET /" on conn. tlsKnown means a TLS handshake
 // already succeeded on this port, so the request is made over TLS directly.
@@ -36,7 +37,7 @@ func probeHTTPFallback(conn net.Conn, ip string, port int, hostname string, time
 	case strings.HasPrefix(resp, "HTTP/") && speaksTLSInstead(resp):
 		return identifyOverTLS(ip, port, hostname, timeout, insecure, nil)
 	case strings.HasPrefix(resp, "HTTP/"):
-		return identifyHTTPResponse(resp, "http"), true
+		return withAIStack(identifyHTTPResponse(resp, "http"), ip, port, hostname, timeout, false), true
 	}
 	return ServiceInfo{}, false
 }
@@ -76,7 +77,7 @@ func identifyOverTLS(ip string, port int, hostname string, timeout time.Duration
 	}
 	info := identifyHTTPResponse(resp, "https")
 	info.TLS = tlsInfo
-	return info, true
+	return withAIStack(info, ip, port, hostname, timeout, true), true
 }
 
 // identifyHTTPResponse names the server from an HTTP response: the

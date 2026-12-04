@@ -297,7 +297,7 @@ func DetectService(ip string, port int, timeout time.Duration, insecureSkipVerif
 						} else {
 							info.Name = "http"
 						}
-						return info
+						return withAIStack(info, ip, port, hostname, timeout, isTLS)
 					}
 				}
 			}
@@ -317,11 +317,11 @@ func DetectService(ip string, port int, timeout time.Duration, insecureSkipVerif
 				info.Version = httpPostureInfo.Version
 				info.OS = httpPostureInfo.OS
 				info.Banner = httpPostureInfo.Server
-				return info
+				return withAIStack(info, ip, port, hostname, timeout, isTLSPort)
 			case httpPostureInfo.Server != "":
 				info.Name = "http"
 				info.Banner = httpPostureInfo.Server
-				return info
+				return withAIStack(info, ip, port, hostname, timeout, isTLSPort)
 			}
 		}
 
@@ -343,8 +343,9 @@ func DetectService(ip string, port int, timeout time.Duration, insecureSkipVerif
 				info.Name = "ssl/http"
 			default:
 				info.Name = "ssl/unknown"
+				return info
 			}
-			return info
+			return withAIStack(info, ip, port, hostname, timeout, true)
 		}
 	}
 
