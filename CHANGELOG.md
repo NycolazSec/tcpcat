@@ -73,6 +73,10 @@ Full diffs for every release are available via GitHub's
   by that probe, not "by its port only".
 - The banner of a Redis that answered INFO is its version
   (`redis_version:7.4.12`), not the reply's length (`$5516`).
+- An HTTP service a probe identified (ComfyUI, behind its `aiohttp` banner)
+  no longer carries "the detector named it Web server (HTTP)": the banner
+  model reading an HTTP banner as a web server is no disagreement, and
+  when the model does disagree, the evidence now says it was the model.
 - Scanning from inside a network, an address where every port stayed
   silent no longer suggests that a firewall ignores you first. The alert
   says that, inside a network, it most often means no machine uses the

@@ -401,3 +401,15 @@ func TestBlindHostsShareOneAlert(t *testing.T) {
 		t.Fatalf("internet: %q", rep.Alerts)
 	}
 }
+
+// ComfyUI's banner is its HTTP server's; the model reading it as a web
+// server is no disagreement with a probe that identified ComfyUI.
+func TestHTTPBannerOfAnHTTPServiceIsNoDisagreement(t *testing.T) {
+	a := analyzer(t)
+	r := scan.TargetResult{IP: "203.0.113.10", Port: 8188, State: "OPEN", Reason: "SYN-ACK Received", Service: "comfyui",
+		Banner: "Python/3.12 aiohttp/3.14.5", Findings: []string{"no login: anyone can run jobs on it and see its images"}}
+	f := find(t, a.Analyze([]scan.TargetResult{r}, Options{}), 8188)
+	if f.Service.ID != "comfyui" || f.Service.Note != "" {
+		t.Fatalf("identification: %+v", f.Service)
+	}
+}

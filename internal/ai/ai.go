@@ -61,7 +61,8 @@ type Identification struct {
 	Source       string   `json:"source"` // "probe", "model", "port" or "none"
 	Confidence   float64  `json:"confidence"`
 	Alternatives []string `json:"alternatives,omitempty"`
-	Note         string   `json:"note,omitempty"`    // e.g. the detector named it differently
+	Note         string   `json:"note,omitempty"` // e.g. the detector named it differently
+	noteByModel  bool     // Note is the banner model's reading, not the detector's
 	Refined      string   `json:"refined,omitempty"` // the protocol-level answer the port narrowed down
 }
 
@@ -356,8 +357,11 @@ func (a *Analyzer) identify(r scan.TargetResult) Identification {
 			id := Identification{ID: s.ID, Name: s.Name, Source: "probe", Confidence: 0.99}
 			// A model that strongly disagrees on the kind of service is
 			// worth showing, not overriding: the probe spoke the protocol.
-			if guessed != nil && guess.P >= 0.9 && guessed.Protocol() != s.Protocol() {
-				id.Note = guessed.Name
+			// Reading an HTTP banner as a web server is no disagreement
+			// with a service that speaks HTTP (ComfyUI's aiohttp banner).
+			if guessed != nil && guess.P >= 0.9 && guessed.Protocol() != s.Protocol() &&
+				(!s.SpeaksHTTP() || !isWeb(guessed.Protocol())) {
+				id.Note, id.noteByModel = guessed.Name, true
 			}
 			return id
 		}
@@ -462,7 +466,11 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 		f.Evidence = append(f.Evidence, tr(lang, "ev-refined", r.Port, id.Name))
 	}
 	if id.Note != "" {
-		f.Evidence = append(f.Evidence, tr(lang, "ev-disagree", id.Note))
+		key := "ev-disagree"
+		if id.noteByModel {
+			key = "ev-disagree-model"
+		}
+		f.Evidence = append(f.Evidence, tr(lang, key, id.Note))
 	}
 	if len(id.Alternatives) > 0 {
 		f.Evidence = append(f.Evidence, tr(lang, "ev-alt", strings.Join(id.Alternatives, ", ")))
