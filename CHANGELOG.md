@@ -28,6 +28,20 @@ Full diffs for every release are available via GitHub's
   hint.
 - The CVE line of a scan no longer ends with "not applicable to )" when no
   OS was identified. It says which records were left out and why.
+- CVE matching by product name (the OSV lookup for a banner such as
+  `Redis 7.4.12`) no longer lists flaws that this release does not have:
+  - a fix on another release branch is no longer read as the fix of every
+    branch: Redis 8.0.2 fixing a flaw says nothing about 7.4.12, which got
+    its own fix in 7.4.4;
+  - a distro's backported fix (`5:7.0.15-1~deb12u6`) is no longer read as
+    an upstream release;
+  - a vendor bulletin that covers several CVEs is judged CVE by CVE;
+  - when only other branches settle it, tcpcat reads the CVE's own record,
+    which lists the releases that carry the flaw. A flaw in a module or a
+    fork packaged under the same name (RedisBloom, Valkey) and code that
+    never reached the release's branch are left out.
+  In the other direction, Bitnami's version ranges are now read, so
+  Apache 2.4.49 now lists CVE-2021-41773 and CVE-2021-42013.
 
 ## [1.12.0] - 2026-12-04
 
