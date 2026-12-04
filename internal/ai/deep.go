@@ -136,6 +136,7 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 	}
 	host, port := f.Host, f.Port
 	authVerified := false // a check showed the service refuses anonymous clients
+	openProved := false   // a check got in without credentials
 	// noAnswer says a follow-up probe got nothing back: an unverified
 	// hypothesis must not read like a verified one.
 	noAnswer := func(protocol string) {
@@ -265,6 +266,7 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 			noAnswer("HTTP")
 		case code == http.StatusOK && strings.Contains(body, "ApiVersion"):
 			add(Check{Kind: CheckIssue, Severity: "critical", Text: tr(lang, "chk-docker-open"), Fix: f.Fix})
+			openProved = true
 		}
 
 	case f.Service.ID == "elasticsearch":
@@ -273,6 +275,7 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 			switch {
 			case code == http.StatusOK && strings.Contains(body, "cluster_name"):
 				add(Check{Kind: CheckIssue, Severity: "critical", Text: tr(lang, "chk-es-open"), Fix: f.Fix})
+				openProved = true
 			case code == http.StatusUnauthorized:
 				add(Check{Kind: CheckOK, Text: tr(lang, "chk-auth-required")})
 				authVerified = true
@@ -288,6 +291,7 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 			authVerified = true
 		case strings.HasPrefix(b, "$"):
 			add(Check{Kind: CheckIssue, Severity: "critical", Text: tr(lang, "chk-redis-open"), Fix: f.Fix})
+			openProved = true
 		}
 
 	case proto == "http" && (f.Service.ID == "http-alt" || f.Service.ID == "pterodactyl-wings" || containsName(f.Service.Alternatives, "Pterodactyl Wings")):
@@ -324,6 +328,11 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 		f.Verdict, f.Severity = OK, "info"
 		f.Title = tr(lang, "title-internal-verified", f.Service.Name)
 		f.Why, f.Fix = "", ""
+	}
+
+	// And when a check got in, the open question has its answer too.
+	if openProved && vantage == Internal && strings.HasPrefix(f.Title, tr(lang, "title-internal", f.Service.Name)) {
+		f.Title = tr(lang, "title-internal-open", f.Service.Name)
 	}
 
 	// TLS, whatever the service: what the scan already measured.
@@ -436,9 +445,11 @@ func (a *Analyzer) profile(rep Report, results []scan.TargetResult, lang string)
 		var roles, stack []string
 		ids := map[string]bool{}
 		var banners, certs []string
+		only := ""
 		for _, f := range rep.Findings {
 			if f.Host == host {
 				ids[f.Service.ID] = true
+				only = f.Service.Name
 			}
 		}
 		for _, r := range results {
@@ -492,6 +503,8 @@ func (a *Analyzer) profile(rep Report, results []scan.TargetResult, lang string)
 		switch {
 		case len(roles) == 0 && len(traits) > 0:
 			roles, machine = []string{tr(lang, "prof-machine")}, true
+		case len(roles) == 0 && len(ids) == 1 && only != "":
+			roles = []string{tr(lang, "prof-generic-named", only)}
 		case len(roles) == 0 && len(ids) == 1:
 			roles = []string{tr(lang, "prof-generic-one")}
 		case len(roles) == 0:
@@ -583,10 +596,13 @@ func (a *Analyzer) plan(rep Report) []Action {
 	var plan []Action
 	for _, f := range rep.Findings {
 		where := net.JoinHostPort(f.Host, fmt.Sprint(f.Port))
-		issues := 0
+		issues, sameFix := 0, false
 		for _, c := range f.Checks {
 			if c.Kind == CheckIssue {
 				issues++
+				// A check that proved the finding's own problem carries its
+				// fix (an open Redis): one step, not two.
+				sameFix = sameFix || c.Fix == f.Fix
 				fix := c.Fix
 				if len(c.Lines) > 0 || len([]rune(fix)) > 300 {
 					// A long fix (a list of sshd_config lines) is in the port's
@@ -596,7 +612,7 @@ func (a *Analyzer) plan(rep Report) []Action {
 				plan = append(plan, Action{Severity: c.Severity, Where: where, Text: c.Text + " → " + fix})
 			}
 		}
-		if f.Verdict != OK && f.Fix != "" && (issues == 0 || f.Verdict == Fix) {
+		if f.Verdict != OK && f.Fix != "" && (issues == 0 || f.Verdict == Fix) && !sameFix {
 			plan = append(plan, Action{Severity: f.Severity, Where: where, Text: f.Title + " → " + firstSentence(f.Fix)})
 		}
 	}

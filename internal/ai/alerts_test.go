@@ -132,7 +132,7 @@ func TestSlowServiceIsConfirmedByTheCheck(t *testing.T) {
 func TestProfileOfOneService(t *testing.T) {
 	a := analyzer(t)
 	rep := a.Deep([]scan.TargetResult{open(22, "openssh", "SSH-2.0-OpenSSH_9.6")}, Options{Lang: "fr"}, &fakeProber{ssh: map[int][]string{22: {"publickey"}}}, nil)
-	if len(rep.Profile) != 1 || !strings.Contains(rep.Profile[0], "une machine qui expose un seul service") {
+	if len(rep.Profile) != 1 || !strings.Contains(rep.Profile[0], "une machine qui n'expose qu'un service : OpenSSH") {
 		t.Fatalf("profile: %q", rep.Profile)
 	}
 }

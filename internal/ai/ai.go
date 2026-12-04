@@ -482,7 +482,18 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 	case opt.Vantage == Internal:
 		f.Severity, f.Verdict = "info", OK
 		f.Title = tr(lang, "title-internal", name)
-		if s.Exposure == kb.Private && s.Risk == "critical" {
+		switch {
+		case openAccess(r.Findings):
+			// A probe proved it lets anyone in: on the internal network
+			// too, every machine (and whoever controls one) can use it.
+			f.Severity, f.Verdict = "medium", Review
+			if a.inGroup(s, "mcp") {
+				f.Severity = "high" // its tools act with the server's own rights
+			}
+			f.Title = tr(lang, "title-internal-open", name)
+			f.Why = s.Why.In(lang)
+			f.Fix = joinSentences(tr(lang, "fix-internal-open"), s.Hint.In(lang))
+		case s.Exposure == kb.Private && s.Risk == "critical":
 			f.Severity, f.Verdict = "low", Review
 			f.Title = tr(lang, "title-internal-check", name)
 			f.Why = s.Why.In(lang)
@@ -546,6 +557,25 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 	}
 	a.addVulns(&f, r, lang)
 	return f
+}
+
+// openAccessFindings start the findings of a probe that got in without
+// credentials (see internal/service: the AI stack, MQTT).
+var openAccessFindings = []string{
+	"no authentication:", "no API key:", "no login:", "login turned off",
+	"sign-up is open", "no account yet:", "MQTT broker accepts anonymous",
+}
+
+// openAccess reports whether a probe proved that the service lets anyone in.
+func openAccess(findings []string) bool {
+	for _, f := range findings {
+		for _, p := range openAccessFindings {
+			if strings.HasPrefix(f, p) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // inGroup reports whether a service descends from the dictionary entry group.
@@ -613,7 +643,11 @@ func (a *Analyzer) addVulns(f *Finding, r scan.TargetResult, lang string) {
 	if worst == "" {
 		return
 	}
-	f.Evidence = append(f.Evidence, tr(lang, "ev-vulns", len(applicable), strings.Join(top, ", ")))
+	if len(top) > 0 {
+		f.Evidence = append(f.Evidence, tr(lang, "ev-vulns", len(applicable), strings.Join(top, ", ")))
+	} else {
+		f.Evidence = append(f.Evidence, tr(lang, "ev-vulns-count", len(applicable)))
+	}
 	if len(kev) > 0 {
 		f.Evidence = append(f.Evidence, tr(lang, "ev-kev", strings.Join(kev, ", ")))
 	}

@@ -12,6 +12,7 @@ var messages = map[string][2]string{
 	"title-public-guess":   {"%s may stay public, if that is what answers", "%s peut rester public, si c'est bien ce qui répond"},
 	"title-internal":       {"%s is reachable from this network", "%s est joignable depuis ce réseau"},
 	"title-internal-check": {"%s is reachable from this network: make sure it requires a login", "%s est joignable depuis ce réseau : vérifiez qu'il exige une authentification"},
+	"title-internal-open":  {"%s answers anyone on this network, without authentication", "%s répond à n'importe qui sur ce réseau, sans authentification"},
 	"title-unknown":        {"Unknown service on port %d", "Service inconnu sur le port %d"},
 	"title-unlisted":       {"%s on port %d (not in the dictionary)", "%s sur le port %d (absent du dictionnaire)"},
 	"title-kev":            {"%s has a vulnerability exploited in the wild", "%s a une faille exploitée par des attaquants"},
@@ -38,6 +39,8 @@ var messages = map[string][2]string{
 		"N'autorisez le port %d que depuis des adresses de confiance (liste blanche du pare-feu) ou via un VPN."},
 	"fix-internal": {"Check that it asks for a password or a certificate, even on the internal network.",
 		"Vérifiez qu'il demande un mot de passe ou un certificat, même sur le réseau interne."},
+	"fix-internal-open": {"Turn on its authentication, or let only the machines that need it reach it: any machine on the network, or whoever takes control of one, can use it as it is.",
+		"Activez son authentification, ou ne laissez l'atteindre que les machines qui en ont besoin : en l'état, n'importe quelle machine du réseau, ou quiconque en prend le contrôle, peut s'en servir."},
 	"fix-unknown": {"Find what listens on port %d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory) and close it if nobody needs it.",
 		"Trouvez ce qui écoute sur le port %d (sur la machine : ss -ltnp 'sport = :%[1]d', ou tcpcat inventory) et fermez-le si personne n'en a besoin."},
 	"fix-public-guess": {"An HTTP answer does not prove it is %[2]s: find what listens on port %[1]d (on the host: ss -ltnp 'sport = :%[1]d', or tcpcat inventory). If it is something else, allow the port only from addresses you trust.",
@@ -58,6 +61,7 @@ var messages = map[string][2]string{
 	"ev-middlebox":   {"this port answered in %.0f ms, the host's other ports in about %.0f ms", "ce port a répondu en %.0f ms, les autres ports de la machine en %.0f ms environ"},
 	"ev-client-side": {"%d other known flaws concern only the client programs (ssh, scp, sftp), not this server", "%d autres failles connues ne concernent que les programmes clients (ssh, scp, sftp), pas ce serveur"},
 	"ev-vulns":       {"known vulnerabilities for this version: %d, the most serious: %s", "failles connues pour cette version : %d, les plus graves : %s"},
+	"ev-vulns-count": {"known vulnerabilities for this version: %d, none rated 7 or more", "failles connues pour cette version : %d, aucune notée 7 ou plus"},
 	"ev-kev":         {"in CISA's catalog of exploited vulnerabilities: %s", "dans le catalogue CISA des failles exploitées : %s"},
 
 	// French writes these counts with its own plurals (countLine); the
