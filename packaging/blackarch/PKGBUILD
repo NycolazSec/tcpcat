@@ -2,7 +2,7 @@
 # See COPYING for license details.
 
 pkgname=tcpcat
-pkgver=v1.10.0.r0.g9cdc5ab
+pkgver=v1.12.0.r0.gef57c8f
 pkgrel=1
 groups=('blackarch' 'blackarch-scanner' 'blackarch-networking')
 pkgdesc='Network scanner that shows what your servers expose, with an offline AI that explains each open port.'

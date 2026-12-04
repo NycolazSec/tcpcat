@@ -1,4 +1,4 @@
-.TH TCPCAT 1 "November 2026" "tcpcat" "Network reconnaissance"
+.TH TCPCAT 1 "December 2026" "tcpcat" "Network reconnaissance"
 .SH NAME
 tcpcat \- network scanner that shows what your servers expose
 .SH SYNOPSIS
@@ -13,6 +13,14 @@ tcpcat \- network scanner that shows what your servers expose
 .br
 .B tcpcat completion
 .RI { bash | zsh | fish }
+.br
+.B tcpcat mcp
+.RB [ \-\-allow
+.IR targets ]
+.RB [ \-\-scope\-file
+.IR file ]
+.RB [ \-\-lang
+.IR code ]
 .SH DESCRIPTION
 .B tcpcat
 scans your servers from the outside and tells what they expose, why it
@@ -36,6 +44,18 @@ and shows what its model knows
 .B tcpcat completion
 prints a completion script for bash, zsh or fish. For bash, load it with
 .BR "source <(tcpcat completion bash)" .
+.PP
+.B tcpcat mcp
+runs tcpcat as an MCP (Model Context Protocol) server on standard input and
+output, for AI assistants such as Claude or Cursor. Its tools scan a host
+and explain what it exposes, check the self-hosted AI stack, explain a
+service or port, and name the service behind a banner. The assistant may
+only scan the targets given with
+.B \-\-allow
+(comma-separated CIDRs, IP addresses or host names) or
+.BR \-\-scope\-file ;
+with neither, every scan is refused. A call scans at most 64 addresses and
+1000 ports, with a TCP connect scan.
 .PP
 Targets may be host names, IP addresses or CIDR ranges. Raw-socket scans
 require root privileges or the
@@ -68,6 +88,20 @@ Restrict scanning to the authorized CIDRs, IPs or domains listed in
 .TP
 .B \-Pn
 Skip host discovery and treat every target as online.
+.TP
+.BI \-\-profile " safe\-production|ot|ai"
+.B safe\-production
+is a conservative profile for authorized production scans,
+.B ot
+a gentle one for fragile industrial networks (connect scan only, one
+connection at a time), and
+.B ai
+checks the self-hosted AI stack: it turns on
+.B \-sV
+and, without
+.BR \-p ,
+scans the ports Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp and MCP servers
+use.
 .SS Port and scan type
 .TP
 .BI \-p " ports"
@@ -101,7 +135,10 @@ Keep the AF_XDP engine even in copy mode.
 .SS Detection
 .TP
 .B \-sV
-Service and version detection.
+Service and version detection. On every port that answers HTTP, it also
+recognizes Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, other
+OpenAI-compatible APIs and MCP servers, with read-only requests, and reports
+what anyone can use without logging in.
 .TP
 .B \-O
 Operating-system detection.
@@ -116,7 +153,7 @@ Thorough analysis. The AI verifies its hypotheses with read-only follow-up
 probes and never sends a credential. It tells how the scan went and what
 blocked it, works out what the machine is, and plans the fixes.
 .TP
-.BI \-\-ai\-lang " fr|en"
+.BI \-\-ai\-lang " en|fr|es|bn"
 Language of the AI's answers (default: from
 .BR $LANG ).
 .TP
@@ -153,6 +190,12 @@ Print version information and exit.
 .TP
 See what a server exposes, verify it and plan the fixes:
 .B tcpcat \-sT \-sV \-\-ai\-deep 203.0.113.10
+.TP
+Check whether a server's Ollama, Open WebUI or MCP server is open to anyone:
+.B tcpcat \-sT \-\-profile ai \-\-ai 203.0.113.10
+.TP
+Let an AI assistant scan one server, and nothing else:
+.B claude mcp add \-\-transport stdio tcpcat \-\- tcpcat mcp \-\-allow 203.0.113.10
 .TP
 Scan the 1000 most common ports across a subnet:
 .B sudo tcpcat \-sS \-\-top\-ports 1000 192.168.1.0/24

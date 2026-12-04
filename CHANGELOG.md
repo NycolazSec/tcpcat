@@ -10,6 +10,12 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Changed
+- The Kali packaging metadata (`debian/`) follows 1.12.0. The description
+  and the man page cover the self-hosted AI checks, `--profile` and
+  `tcpcat mcp`, and list the four languages of the AI.
+- The BlackArch PKGBUILD copy follows 1.12.0.
+
 ## [1.12.0] - 2026-12-04
 
 ### Added

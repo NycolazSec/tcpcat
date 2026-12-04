@@ -1,3 +1,22 @@
+tcpcat (1.12.0-0kali1) kali-dev; urgency=medium
+
+  * New upstream release 1.12.0.
+    - -sV recognizes the self-hosted AI stack (Ollama, Open WebUI, ComfyUI,
+      vLLM, llama.cpp, OpenAI-compatible APIs and MCP servers) and says what
+      their answers prove; --profile ai scans the ports this stack uses.
+    - "tcpcat mcp" runs tcpcat as an MCP server for AI assistants. It only
+      scans the targets given with --allow or --scope-file.
+    - The AI speaks Bengali (--ai-lang bn) and recognizes Plex Media Server.
+  * New upstream release 1.11.0.
+    - A connect scan towards a public host from a private address keeps 32
+      connections at a time, so it no longer fills a home router.
+    - The AI speaks Spanish (--ai-lang es).
+    - "tcpcat completion" prints completion scripts for bash, zsh and fish.
+  * debian/control: mention the AI stack checks and "tcpcat mcp".
+  * debian/tcpcat.1: document --profile, "tcpcat mcp" and the AI languages.
+
+ -- Nicolas Blondelle <support@tcpcat.io>  Fri, 04 Dec 2026 12:00:00 +0100
+
 tcpcat (1.10.0-0kali1) kali-dev; urgency=medium
 
   * New upstream release 1.10.0.

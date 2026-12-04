@@ -32,6 +32,11 @@ Description: network scanner that shows what your servers expose
    * an offline AI (--ai, --ai-deep, "tcpcat ai") that says what to fix,
      why and how, verifies its findings with read-only probes and tells
      what blocked the scan
+   * checks of the self-hosted AI stack (Ollama, Open WebUI, ComfyUI,
+     vLLM, llama.cpp, MCP servers): models or tools anyone can use, login
+     turned off, open sign-up
+   * an MCP server ("tcpcat mcp") so AI assistants can scan the hosts you
+     allow and explain what they expose
    * JSON, SARIF, JSONL audit log and baseline-comparison reports
    * scope file and a conservative "safe-production" profile for approved
      engagements
