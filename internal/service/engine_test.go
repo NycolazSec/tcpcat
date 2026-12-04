@@ -1009,3 +1009,14 @@ func TestDetectServiceReadsTelnetPrompt(t *testing.T) {
 		t.Errorf("DetectService() = name %q, banner %q", got.Name, got.Banner)
 	}
 }
+
+func TestSplitTelnet(t *testing.T) {
+	in := []byte{'a', 0xff, 0xff, 'b', 0xff, 0xfa, 0x18, 0x01, 0xff, 0xf0, 'c', 0xff, 0xfd, 0x18, 0xff, 0xfc, 0x01, 'd', 0xff}
+	text, reply := splitTelnet(in)
+	if string(text) != "a\xffbcd" {
+		t.Errorf("text = %q", text)
+	}
+	if want := []byte{0xff, 0xfc, 0x18}; string(reply) != string(want) {
+		t.Errorf("reply = % x, want % x (refuse DO, ignore WONT)", reply, want)
+	}
+}

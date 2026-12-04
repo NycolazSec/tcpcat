@@ -1052,37 +1052,39 @@ func splitTelnet(b []byte) (text, reply []byte) {
 		sb   = 0xfa
 		se   = 0xf0
 	)
-	for i := 0; i < len(b); i++ {
-		if b[i] != iac {
-			text = append(text, b[i])
+	for len(b) > 0 {
+		if b[0] != iac {
+			text = append(text, b[0])
+			b = b[1:]
 			continue
 		}
-		if i+1 >= len(b) {
+		if len(b) < 2 {
 			break
 		}
-		switch cmd := b[i+1]; {
+		switch cmd := b[1]; {
 		case cmd == iac: // an escaped 0xff data byte
 			text = append(text, iac)
-			i++
+			b = b[2:]
 		case cmd >= will && cmd <= dont:
-			if i+2 < len(b) {
-				answer := byte(wont)
-				if cmd == will || cmd == wont {
-					answer = dont
-				}
-				if cmd == do || cmd == will {
-					reply = append(reply, iac, answer, b[i+2])
-				}
+			if len(b) < 3 {
+				return text, reply
 			}
-			i += 2
-		case cmd == sb: // subnegotiation: skip to IAC SE
-			j := i + 2
-			for j+1 < len(b) && !(b[j] == iac && b[j+1] == se) {
-				j++
+			answer := byte(wont)
+			if cmd == will || cmd == wont {
+				answer = dont
 			}
-			i = j + 1
+			if cmd == do || cmd == will {
+				reply = append(reply, iac, answer, b[2])
+			}
+			b = b[3:]
+		case cmd == sb: // subnegotiation: skip past IAC SE
+			end := bytes.Index(b[2:], []byte{iac, se})
+			if end < 0 {
+				return text, reply
+			}
+			b = b[2+end+2:]
 		default:
-			i++
+			b = b[2:]
 		}
 	}
 	return text, reply
