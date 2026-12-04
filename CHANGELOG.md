@@ -11,6 +11,12 @@ Full diffs for every release are available via GitHub's
 ## [Unreleased]
 
 ### Added
+- `tcpcat mcp` runs tcpcat as an MCP server, so Claude, Cursor or any MCP
+  client can check what a server exposes and explain it: `scan`,
+  `check_ai_stack`, `explain_service` and `identify_banner`. The assistant
+  only scans the targets given with `--allow` or `--scope-file`, at most 64
+  addresses and 1,000 ports a call, with a TCP connect scan and no option it
+  can turn on. Built on the official MCP Go SDK (MCP up to 2026-07-28).
 - tcpcat checks the self-hosted AI stack. On every port that answers HTTP,
   `-sV` recognizes Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, other
   OpenAI-compatible APIs and MCP servers (Streamable HTTP, MCP 2026-07-28 and

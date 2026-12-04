@@ -908,6 +908,7 @@ func shortHelp() {
 	opt("--exploit-intel", "Rank CVEs by real-world exploitation (CISA KEV + EPSS)")
 	opt("--ai", "tcpcat's AI: what to fix, why and how (--ai-lang en|fr|…)")
 	opt("--ai-deep", "The AI takes its time: verifies, profiles the machine, plans the fixes")
+	opt("--profile ai", "The self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, MCP")
 	opt("-Pn", "Skip host discovery: treat every host as up")
 	opt("--rate <pps>", "Max packets per second (default 1000)")
 	fmt.Println(Bold + Red + "\nDECIDE: what should be reachable" + Reset)
@@ -925,6 +926,7 @@ func shortHelp() {
 	opt("-v", "Verbose")
 	fmt.Printf("\n  %stcpcat --help-all%s  every option (timing, eBPF engine, WASM scripts, OT, UDP...)\n", Bold, Reset)
 	fmt.Printf("  %stcpcat ai --help%s   tcpcat's AI. Docs: https://github.com/NycolazSec/tcpcat\n", Bold, Reset)
+	fmt.Printf("  %stcpcat mcp -h%s      tcpcat as an MCP server, for Claude, Cursor and other AI assistants\n", Bold, Reset)
 }
 
 // deprecatedFlags will be removed in tcpcat 2.0 (see docs/IDS_VISIBILITY.md).

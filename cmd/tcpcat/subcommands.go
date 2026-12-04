@@ -12,6 +12,7 @@ var subcommands = map[string]func([]string) int{
 	"passive":   runPassive,
 	"scripts":   runScripts,
 	"ai":        runAI,
+	"mcp":       runMCP,
 }
 
 func init() {

@@ -8,23 +8,24 @@ import (
 	"strings"
 )
 
-func FilterByScope(targetIPs []string, scopeFile string) ([]string, error) {
-	file, err := os.Open(scopeFile)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open scope file %q: %w", scopeFile, err)
-	}
-	defer func() { _ = file.Close() }()
+// Scope is a set of authorized addresses and networks: CIDRs, IP addresses,
+// and host names, resolved when the scope is built.
+type Scope struct {
+	ips  map[string]struct{}
+	nets []*net.IPNet
+}
 
-	allowedIPs := make(map[string]struct{})
-	var allowedNetworks []*net.IPNet
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		entry := strings.TrimSpace(strings.SplitN(scanner.Text(), "#", 2)[0])
+// ParseScope builds a scope from entries, as a scope file holds them one
+// per line ("#" starts a comment).
+func ParseScope(entries []string) (*Scope, error) {
+	s := &Scope{ips: make(map[string]struct{})}
+	for _, entry := range entries {
+		entry = strings.TrimSpace(strings.SplitN(entry, "#", 2)[0])
 		if entry == "" {
 			continue
 		}
 		if _, network, err := net.ParseCIDR(entry); err == nil {
-			allowedNetworks = append(allowedNetworks, network)
+			s.nets = append(s.nets, network)
 			continue
 		}
 		ips, err := ParseTarget(entry)
@@ -32,29 +33,67 @@ func FilterByScope(targetIPs []string, scopeFile string) ([]string, error) {
 			return nil, fmt.Errorf("invalid scope entry %q: %w", entry, err)
 		}
 		for _, ip := range ips {
-			allowedIPs[ip] = struct{}{}
+			s.ips[ip] = struct{}{}
 		}
+	}
+	if len(s.ips) == 0 && len(s.nets) == 0 {
+		return nil, fmt.Errorf("scope contains no valid entries")
+	}
+	return s, nil
+}
+
+// LoadScope reads a scope file.
+func LoadScope(scopeFile string) (*Scope, error) {
+	file, err := os.Open(scopeFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open scope file %q: %w", scopeFile, err)
+	}
+	defer func() { _ = file.Close() }()
+	var entries []string
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		entries = append(entries, scanner.Text())
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("read scope file: %w", err)
 	}
-	if len(allowedIPs) == 0 && len(allowedNetworks) == 0 {
-		return nil, fmt.Errorf("scope file contains no valid entries")
+	s, err := ParseScope(entries)
+	if err != nil {
+		return nil, fmt.Errorf("scope file %q: %w", scopeFile, err)
 	}
+	return s, nil
+}
 
-	var scoped []string
-	for _, targetIP := range targetIPs {
-		if _, allowed := allowedIPs[targetIP]; allowed {
-			scoped = append(scoped, targetIP)
-			continue
-		}
-		parsedIP := net.ParseIP(targetIP)
-		for _, network := range allowedNetworks {
-			if network.Contains(parsedIP) {
-				scoped = append(scoped, targetIP)
-				break
-			}
+// Allows reports whether the scope authorizes ip.
+func (s *Scope) Allows(ip string) bool {
+	if _, ok := s.ips[ip]; ok {
+		return true
+	}
+	parsed := net.ParseIP(ip)
+	for _, network := range s.nets {
+		if network.Contains(parsed) {
+			return true
 		}
 	}
-	return scoped, nil
+	return false
+}
+
+// Filter keeps the addresses the scope authorizes, in order.
+func (s *Scope) Filter(targetIPs []string) []string {
+	var scoped []string
+	for _, ip := range targetIPs {
+		if s.Allows(ip) {
+			scoped = append(scoped, ip)
+		}
+	}
+	return scoped
+}
+
+// FilterByScope keeps the addresses a scope file authorizes.
+func FilterByScope(targetIPs []string, scopeFile string) ([]string, error) {
+	s, err := LoadScope(scopeFile)
+	if err != nil {
+		return nil, err
+	}
+	return s.Filter(targetIPs), nil
 }
