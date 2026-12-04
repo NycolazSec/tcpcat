@@ -127,9 +127,7 @@ func newMCPTools(scopeFile, allow, lang string) (*mcpTools, error) {
 		}
 		entries = append(entries, strings.Split(string(data), "\n")...)
 	}
-	for _, e := range strings.Split(allow, ",") {
-		entries = append(entries, e)
-	}
+	entries = append(entries, strings.Split(allow, ",")...)
 	for _, e := range entries {
 		if e = strings.TrimSpace(strings.SplitN(e, "#", 2)[0]); e != "" {
 			t.scopeTxt = append(t.scopeTxt, e)
