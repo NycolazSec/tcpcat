@@ -42,6 +42,21 @@ Full diffs for every release are available via GitHub's
     never reached the release's branch are left out.
   In the other direction, Bitnami's version ranges are now read, so
   Apache 2.4.49 now lists CVE-2021-41773 and CVE-2021-42013.
+- Scanning from inside a network, tcpcat's AI no longer calls an AI service
+  "as expected" when a probe got in without credentials: Ollama, Open WebUI,
+  ComfyUI, an OpenAI-compatible server, an MQTT broker (to review, medium)
+  or an MCP server (to review, high, since its tools act with the server's
+  own rights). The title says that it answers anyone on the network, and the
+  advice is to turn on its authentication or limit who reaches it. A Redis,
+  Docker API or Elasticsearch that a deep check got into gets the same
+  title.
+- In `tcpcat ai explain --deep`, hosts that answered the same way share one
+  line in "how the scan went", and each explanation is given once, instead
+  of once per host. "A machine exposing one service" now names the service.
+- A Redis, Docker API or Elasticsearch that a deep check got into no longer
+  appears twice in the plan.
+- A finding no longer ends with "the most serious:" and nothing after it
+  when none of the version's known flaws is rated 7 or more.
 
 ## [1.12.0] - 2026-12-04
 

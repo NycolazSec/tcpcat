@@ -15,6 +15,7 @@ import (
 
 	"github.com/NycolazSec/tcpcat/internal/scan"
 	"github.com/NycolazSec/tcpcat/internal/service"
+	"github.com/NycolazSec/tcpcat/internal/vuln"
 )
 
 // fakeProber answers from tables keyed by port.
@@ -266,5 +267,23 @@ func TestSSHProbeGivesUpOnASilentServer(t *testing.T) {
 	}
 	if d := time.Since(start); d > 2*time.Second {
 		t.Fatalf("the probe waited %s for a silent server", d)
+	}
+}
+
+// A Redis that answered INFO without a password: the check and the finding
+// say the same thing, so the plan has one step for it.
+func TestOpenRedisIsOneStep(t *testing.T) {
+	a := analyzer(t)
+	r := scan.TargetResult{IP: "10.0.0.14", Port: 6379, State: "OPEN", Reason: "SYN-ACK Received", Service: "redis", Banner: "$5516",
+		Vulnerabilities: []vuln.Vulnerability{{ID: "CVE-2025-49844", CVSS: 9.9, KnownExploited: true}}}
+	rep := a.Deep([]scan.TargetResult{r}, Options{Vantage: Internal, Lang: "fr"}, &fakeProber{}, nil)
+	steps := 0
+	for _, s := range rep.Plan {
+		if s.Where == "10.0.0.14:6379" {
+			steps++
+		}
+	}
+	if steps != 1 {
+		t.Fatalf("plan: %+v", rep.Plan)
 	}
 }
