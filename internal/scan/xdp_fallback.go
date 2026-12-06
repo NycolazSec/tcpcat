@@ -25,3 +25,22 @@ func FallBackToRawEngine(opts *config.Options) {
 		opts.SynScan = true
 	}
 }
+
+// EngineName returns the scan engine that opts selects after any AF_XDP
+// fallback decision: "af_xdp", "raw", "udp", or "connect".
+func EngineName(opts *config.Options) string {
+	if opts == nil || opts.ConnectScan {
+		return "connect"
+	}
+	isOtherRawScan := opts.AckScan || opts.WindowScan || opts.NullScan || opts.FinScan || opts.XmasScan
+	if opts.UseXDP && (opts.UdpScan || opts.SynScan || !isOtherRawScan) {
+		return "af_xdp"
+	}
+	if opts.UdpScan {
+		return "udp"
+	}
+	if opts.ZombieHost != "" || opts.SynScan || isOtherRawScan {
+		return "raw"
+	}
+	return "connect"
+}

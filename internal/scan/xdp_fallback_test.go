@@ -43,3 +43,36 @@ func TestFallBackToRawEngineKeepsTheScanType(t *testing.T) {
 		t.Errorf("--ebpf -sA: SynScan=%v AckScan=%v, want the ACK scan kept", ack.SynScan, ack.AckScan)
 	}
 }
+
+func TestEngineName(t *testing.T) {
+	fallbackPlain := config.Options{UseXDP: true}
+	FallBackToRawEngine(&fallbackPlain)
+
+	fallbackUDP := config.Options{UseXDP: true, UdpScan: true}
+	FallBackToRawEngine(&fallbackUDP)
+
+	cases := []struct {
+		name string
+		opts *config.Options
+		want string
+	}{
+		{"nil options", nil, "connect"},
+		{"default connect", &config.Options{}, "connect"},
+		{"explicit connect", &config.Options{ConnectScan: true}, "connect"},
+		{"explicit connect overrides ebpf", &config.Options{ConnectScan: true, UseXDP: true}, "connect"},
+		{"syn scan", &config.Options{SynScan: true}, "raw"},
+		{"ack scan", &config.Options{AckScan: true}, "raw"},
+		{"udp scan", &config.Options{UdpScan: true}, "udp"},
+		{"idle zombie scan", &config.Options{ZombieHost: "192.0.2.10"}, "raw"},
+		{"ebpf", &config.Options{UseXDP: true}, "af_xdp"},
+		{"ebpf udp", &config.Options{UseXDP: true, UdpScan: true}, "af_xdp"},
+		{"ebpf ack uses raw", &config.Options{UseXDP: true, AckScan: true}, "raw"},
+		{"ebpf fallback to raw", &fallbackPlain, "raw"},
+		{"ebpf udp fallback to udp", &fallbackUDP, "udp"},
+	}
+	for _, c := range cases {
+		if got := EngineName(c.opts); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}

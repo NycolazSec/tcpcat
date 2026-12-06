@@ -113,7 +113,7 @@ func checkExportedFilePerm(t *testing.T, filePath string) {
 
 func TestExportJSON(t *testing.T) {
 	filePath := filepath.Join(t.TempDir(), "report.json")
-	if err := ExportJSON(filePath, "127.0.0.1", sampleResults(), 2*time.Second, nil, nil); err != nil {
+	if err := ExportJSON(filePath, "127.0.0.1", "connect", sampleResults(), 2*time.Second, nil, nil); err != nil {
 		t.Fatalf("ExportJSON() error = %v", err)
 	}
 	checkExportedFilePerm(t, filePath)
@@ -126,8 +126,30 @@ func TestExportJSON(t *testing.T) {
 	if err := json.Unmarshal(data, &report); err != nil {
 		t.Fatalf("exported file is not valid JSON: %v", err)
 	}
-	if report.Target != "127.0.0.1" || len(report.Results) != 2 {
-		t.Errorf("got %+v, want target=127.0.0.1 with 2 results", report)
+	if report.Target != "127.0.0.1" || report.Engine != "connect" || len(report.Results) != 2 {
+		t.Errorf("got %+v, want target=127.0.0.1 engine=connect with 2 results", report)
+	}
+}
+
+func TestExportJSONIncludesEngine(t *testing.T) {
+	for _, eng := range []string{"af_xdp", "raw", "udp", "connect"} {
+		t.Run(eng, func(t *testing.T) {
+			filePath := filepath.Join(t.TempDir(), "report.json")
+			if err := ExportJSON(filePath, "127.0.0.1", eng, sampleResults(), time.Second, nil, nil); err != nil {
+				t.Fatalf("ExportJSON() error = %v", err)
+			}
+			data, err := os.ReadFile(filePath)
+			if err != nil {
+				t.Fatalf("read exported file: %v", err)
+			}
+			var report JSONReport
+			if err := json.Unmarshal(data, &report); err != nil {
+				t.Fatalf("exported file is not valid JSON: %v", err)
+			}
+			if report.Engine != eng {
+				t.Errorf("Engine = %q, want %q", report.Engine, eng)
+			}
+		})
 	}
 }
 
@@ -140,7 +162,7 @@ func TestExportJSONIncludesCertificateReuse(t *testing.T) {
 			{Host: "10.0.0.2", Port: 443, JARM: "somejarm"},
 		},
 	}}
-	if err := ExportJSON(filePath, "10.0.0.0/24", sampleResults(), 2*time.Second, reuse, nil); err != nil {
+	if err := ExportJSON(filePath, "10.0.0.0/24", "raw", sampleResults(), 2*time.Second, reuse, nil); err != nil {
 		t.Fatalf("ExportJSON() error = %v", err)
 	}
 

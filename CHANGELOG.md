@@ -10,6 +10,12 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Added
+- The JSON report (`-j`) now includes an `"engine"` field (`"af_xdp"`,
+  `"raw"`, `"udp"`, or `"connect"`) in its metadata so reports show which
+  scan engine produced them, including when `--ebpf` falls back to raw
+  sockets or UDP dial (`"udp"`) (#69).
+
 ## [1.12.1] - 2026-12-06
 
 ### Changed

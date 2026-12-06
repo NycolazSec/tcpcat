@@ -926,7 +926,7 @@ func main() {
 		printAIAfterScan(aiResults, opts.AILang, opts.AIFrom, opts.AIDeep)
 	}
 	if opts.JsonOutput != "" {
-		err := output.ExportJSON(opts.JsonOutput, opts.Target, results, duration, reusedCerts, severitySummary)
+		err := output.ExportJSON(opts.JsonOutput, opts.Target, scan.EngineName(opts), results, duration, reusedCerts, severitySummary)
 		if err != nil {
 			fmt.Printf("%s[!] Failed to export JSON: %v%s\n", config.Red, err, config.Reset)
 		} else {

@@ -12,6 +12,7 @@ import (
 
 type JSONReport struct {
 	Target   string              `json:"target"`
+	Engine   string              `json:"engine,omitempty"`
 	Duration string              `json:"duration"`
 	Results  []scan.TargetResult `json:"results"`
 	// CertificateReuse lists every TLS certificate fingerprint observed on
@@ -26,9 +27,10 @@ type JSONReport struct {
 	Summary []scan.SeveritySummaryEntry `json:"summary,omitempty"`
 }
 
-func ExportJSON(filePath string, target string, results []scan.TargetResult, duration time.Duration, certReuse []service.CertReuseGroup, summary []scan.SeveritySummaryEntry) error {
+func ExportJSON(filePath string, target string, engine string, results []scan.TargetResult, duration time.Duration, certReuse []service.CertReuseGroup, summary []scan.SeveritySummaryEntry) error {
 	report := JSONReport{
 		Target:           target,
+		Engine:           engine,
 		Duration:         duration.Round(time.Millisecond).String(),
 		Results:          results,
 		CertificateReuse: certReuse,
