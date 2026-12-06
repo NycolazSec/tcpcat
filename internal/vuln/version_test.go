@@ -225,6 +225,9 @@ func TestIsUpstreamVersionAffected(t *testing.T) {
 		Ranges: []osvRange{{Type: "ECOSYSTEM", Events: []osvEvent{{Introduced: "0"}}}}}
 	ubuntuBackport := osvAffected{Package: osvPackage{Name: "openssh", Ecosystem: "Ubuntu:22.04:LTS"},
 		Ranges: []osvRange{{Type: "ECOSYSTEM", Events: []osvEvent{{Introduced: "0"}, {Fixed: "1:8.9p1-3ubuntu0.3"}}}}}
+	ubuntuOpenListed := osvAffected{Package: osvPackage{Name: "openssh", Ecosystem: "Ubuntu:26.04:LTS"},
+		Ranges:   []osvRange{{Type: "ECOSYSTEM", Events: []osvEvent{{Introduced: "0"}}}},
+		Versions: []string{"1:10.0p1-5ubuntu5", "1:10.0p1-5ubuntu5.1"}}
 	debianFix := osvAffected{Package: osvPackage{Name: "openssh", Ecosystem: "Debian:13"},
 		Ranges: []osvRange{{Type: "ECOSYSTEM", Events: []osvEvent{{Introduced: "0"}, {Fixed: "1:9.3p2-1"}}}}}
 	pypi := osvAffected{Package: osvPackage{Name: "redis", Ecosystem: "PyPI"},
@@ -240,7 +243,8 @@ func TestIsUpstreamVersionAffected(t *testing.T) {
 		{"fixed upstream before this version, open in an Ubuntu release", "10.0p2", []osvAffected{ubuntuOpen, ubuntuBackport, debianFix}, false},
 		{"older than the upstream fix", "9.2p1", []osvAffected{ubuntuOpen, ubuntuBackport, debianFix}, true},
 		{"a backport's older upstream number is not the upstream fix", "9.0p1", []osvAffected{ubuntuBackport, debianFix}, true},
-		{"no fix anywhere yet: every version", "10.0p2", []osvAffected{ubuntuOpen}, true},
+		{"no fix anywhere yet, a release of its branch listed", "10.0p2", []osvAffected{ubuntuOpenListed}, true},
+		{"no fix anywhere yet, no release of its branch listed", "10.0p2", []osvAffected{ubuntuOpen}, false},
 		{"a language package with the same name is another product", "7.4.12", []osvAffected{pypi}, false},
 		{"the CVE's own SEMVER range still applies", "2.1.0", []osvAffected{upstreamSemver}, true},
 		{"the CVE's own SEMVER range, past the fix", "2.4.0", []osvAffected{upstreamSemver}, false},

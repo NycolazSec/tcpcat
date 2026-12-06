@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -42,6 +44,28 @@ func canonicalCVEID(v osvVulnerability) string {
 		}
 	}
 	return v.ID
+}
+
+// cveIDsOf lists the CVEs an OSV record is about: its canonical CVE ID
+// when it has one (see canonicalCVEID), otherwise the CVEs it names as its
+// upstream (a CleanStart or Docker Hardened Images record about one CVE, a
+// distro bulletin about several), otherwise its own ID.
+func cveIDsOf(v osvVulnerability) []string {
+	if id := canonicalCVEID(v); id != v.ID || cveIDPattern.MatchString(id) {
+		return []string{id}
+	}
+	var ids []string
+	seen := map[string]bool{}
+	for _, u := range v.Upstream {
+		if m := cveIDPattern.FindString(u); m != "" && !seen[m] {
+			seen[m] = true
+			ids = append(ids, m)
+		}
+	}
+	if len(ids) == 0 {
+		return []string{v.ID}
+	}
+	return ids
 }
 
 type OSVScanner struct {
@@ -145,40 +169,67 @@ func (s *OSVScanner) lookup(pkg osvPackage, sendVersion, matchVersion string) (v
 		return nil, 0, nil
 	}
 
-	// seen maps a canonical CVE ID to its row's index in vulnerabilities,
-	// so the same underlying CVE restated under several vendor feeds (see
-	// canonicalCVEID) collapses into one row instead of one per feed.
-	seen := make(map[string]int)
-	var vulnerabilities []Vulnerability
+	// One CVE comes back once per feed that tracks it (the CVE's own record,
+	// Debian's, Alpine's, CleanStart's, ...), each with its own view of the
+	// affected versions, and a distro bulletin (openSUSE-SU, MGASA) covers
+	// several CVEs at once. Group the views under each CVE they cover (see
+	// cveIDsOf) and judge the CVE on all of them together: one feed may only
+	// know the fix on another branch than the version's, while another knows
+	// the fix on its branch (see IsUpstreamVersionAffected).
+	var order []string
+	groups := make(map[string][]osvVulnerability)
 	for _, v := range osvResp.Vulns {
-		if !affects(pkg, version, v.Affected) {
-			continue
-		}
-
-		title := v.Summary
-		if title == "" {
-			title = v.Details
-		}
-		if len(title) > 100 {
-			title = title[:97] + "..."
-		}
-		cvss := extractCVSSScore(v.Severity, v.DatabaseSpecific, v.Affected)
-		id := canonicalCVEID(v)
-
-		if idx, ok := seen[id]; ok {
-			if cvss > vulnerabilities[idx].CVSS {
-				vulnerabilities[idx].CVSS = cvss
+		for _, id := range cveIDsOf(v) {
+			if _, ok := groups[id]; !ok {
+				order = append(order, id)
 			}
-			if vulnerabilities[idx].Title == "" {
-				vulnerabilities[idx].Title = title
-			}
-			continue
+			groups[id] = append(groups[id], v)
 		}
-
-		seen[id] = len(vulnerabilities)
-		vulnerabilities = append(vulnerabilities, Vulnerability{ID: id, Title: title, CVSS: cvss})
 	}
 
+	var vulnerabilities []Vulnerability
+	var uncertain []int
+	for _, id := range order {
+		var affected []osvAffected
+		for _, v := range groups[id] {
+			affected = append(affected, v.Affected...)
+		}
+		hit, certain := affectsVerdict(pkg, version, affected)
+		if !hit {
+			continue
+		}
+		if !certain && pkg.Ecosystem == "" && cveIDPattern.MatchString(id) {
+			uncertain = append(uncertain, len(vulnerabilities))
+		}
+		row := Vulnerability{ID: id}
+		for pass := 0; pass < 2 && row.Title == ""; pass++ {
+			for _, v := range groups[id] {
+				// A bulletin's score and summary are about all its CVEs at
+				// once: use them only when no record is about this one alone.
+				if pass == 0 && len(cveIDsOf(v)) > 1 {
+					continue
+				}
+				if cvss := extractCVSSScore(v.Severity, v.DatabaseSpecific, v.Affected); cvss > row.CVSS {
+					row.CVSS = cvss
+				}
+				if row.Title == "" {
+					title := v.Summary
+					if title == "" {
+						title = v.Details
+					}
+					if len(title) > 100 {
+						title = title[:97] + "..."
+					}
+					row.Title = title
+				}
+			}
+		}
+		vulnerabilities = append(vulnerabilities, row)
+	}
+
+	if len(uncertain) > 0 {
+		vulnerabilities = s.dropRefuted(pkg.Name, version, vulnerabilities, uncertain)
+	}
 	return vulnerabilities, len(osvResp.Vulns), nil
 }
 
@@ -196,6 +247,7 @@ type osvResponse struct {
 type osvVulnerability struct {
 	ID               string          `json:"id"`
 	Aliases          []string        `json:"aliases"`
+	Upstream         []string        `json:"upstream"`
 	Summary          string          `json:"summary"`
 	Details          string          `json:"details"`
 	Severity         []osvSeverity   `json:"severity"`
@@ -231,6 +283,7 @@ func (a osvAffected) unimportant() bool {
 
 type osvRange struct {
 	Type   string     `json:"type"`
+	Repo   string     `json:"repo"`
 	Events []osvEvent `json:"events"`
 }
 
@@ -238,6 +291,7 @@ type osvEvent struct {
 	Introduced   string `json:"introduced,omitempty"`
 	Fixed        string `json:"fixed,omitempty"`
 	LastAffected string `json:"last_affected,omitempty"`
+	Limit        string `json:"limit,omitempty"`
 }
 
 type osvDatabaseSpecific struct {
@@ -299,8 +353,15 @@ func maxCVSSV3(severities []osvSeverity) float64 {
 // every package a CVE touches (Debian's record for Terrapin covers putty,
 // erlang, libssh and a dozen more next to openssh).
 func affects(pkg osvPackage, version string, affected []osvAffected) bool {
+	hit, _ := affectsVerdict(pkg, version, affected)
+	return hit
+}
+
+// affectsVerdict is affects, and whether the answer is certain (see
+// upstreamVerdict). An ecosystem's own ranges are always certain.
+func affectsVerdict(pkg osvPackage, version string, affected []osvAffected) (hit, certain bool) {
 	if len(affected) == 0 {
-		return true
+		return true, false
 	}
 	var own []osvAffected
 	for _, a := range affected {
@@ -313,12 +374,12 @@ func affects(pkg osvPackage, version string, affected []osvAffected) bool {
 		own = append(own, a)
 	}
 	if len(own) == 0 {
-		return false
+		return false, true
 	}
 	if pkg.Ecosystem == "" {
-		return IsUpstreamVersionAffected(version, own)
+		return upstreamVerdict(version, own)
 	}
-	return IsVersionAffected(version, own)
+	return IsVersionAffected(version, own), true
 }
 
 // samePackage matches an OSV entry's package name against the name tcpcat
@@ -333,3 +394,180 @@ func samePackage(entry, queried string) bool {
 	}
 	return false
 }
+
+const osvVulnURL = "https://api.osv.dev/v1/vulns/"
+
+// dropRefuted checks the rows at idx, kept only on inferred evidence (see
+// upstreamVerdict), against each CVE's own OSV record (see refutedBy). A row
+// stays when that record cannot be fetched.
+func (s *OSVScanner) dropRefuted(name, version string, rows []Vulnerability, idx []int) []Vulnerability {
+	refuted := make([]bool, len(rows))
+	sem := make(chan struct{}, 8)
+	var wg sync.WaitGroup
+	for _, i := range idx {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(i int) {
+			defer func() { <-sem; wg.Done() }()
+			rec, err := s.record(rows[i].ID)
+			if err != nil {
+				return
+			}
+			refuted[i] = refutedBy(name, version, rec)
+		}(i)
+	}
+	wg.Wait()
+	kept := rows[:0]
+	for i, r := range rows {
+		if !refuted[i] {
+			kept = append(kept, r)
+		}
+	}
+	return kept
+}
+
+// record fetches one OSV record by ID.
+func (s *OSVScanner) record(id string) (osvVulnerability, error) {
+	var v osvVulnerability
+	req, err := http.NewRequestWithContext(context.Background(), "GET", osvVulnURL+url.PathEscape(id), nil)
+	if err != nil {
+		return v, err
+	}
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return v, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return v, fmt.Errorf("osv: %s: status %d", id, resp.StatusCode)
+	}
+	err = json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&v)
+	return v, err
+}
+
+// refutedBy reports whether a CVE's own OSV record shows that version is
+// not affected. The record's GIT ranges name the repository the flaw is in
+// and, from its commit history, the release tags that carry it (Redis
+// 7.4.0 to 7.4.5 for CVE-2025-49844). The version is not affected when:
+//
+//   - every range is in another project's repository: the flaw is in a
+//     module or a fork (RedisBloom, Valkey) that distros package under the
+//     same name, not in this product;
+//   - the tags include releases of the version's branch, but not the
+//     version, and the flaw has a fix: the branch got it before the
+//     version. (Without a fix, a release newer than the record's analysis
+//     is simply not listed yet.)
+//   - every range starts at a given commit (not at the beginning of the
+//     history) and ends with a fix, and the tags do not include the
+//     version: the code that has the flaw never reached its branch.
+//
+// Without tags or GIT ranges, the record says nothing either way.
+func refutedBy(name, version string, rec osvVulnerability) bool {
+	want := normalizeTag(version, name)
+	branch := branchOf(want)
+	ownRanges, otherRanges := 0, 0
+	tags, sameBranch := false, false
+	fromStart, open := false, false
+	for _, a := range rec.Affected {
+		if a.Package.Ecosystem != "" {
+			continue
+		}
+		own := false
+		for _, r := range a.Ranges {
+			if r.Type != "GIT" {
+				continue
+			}
+			if !isProductRepo(r.Repo, name) {
+				otherRanges++
+				continue
+			}
+			own = true
+			ownRanges++
+			ended := false
+			for _, e := range r.Events {
+				if e.Introduced == "0" {
+					fromStart = true
+				}
+				if e.Fixed != "" || e.LastAffected != "" || e.Limit != "" {
+					ended = true
+				}
+			}
+			if !ended {
+				open = true
+			}
+		}
+		if !own {
+			continue
+		}
+		for _, tag := range a.Versions {
+			t := normalizeTag(tag, name)
+			if t == want {
+				return false
+			}
+			tags = true
+			if branchOf(t) == branch {
+				sameBranch = true
+			}
+		}
+	}
+	switch {
+	case ownRanges == 0:
+		return otherRanges > 0
+	case open:
+		return false
+	case sameBranch:
+		return true
+	default:
+		return tags && !fromStart
+	}
+}
+
+// productRepos names the source repository ("owner/name") of the products
+// whose repository is not simply named after them.
+var productRepos = map[string]string{
+	"apache":        "apache/httpd",
+	"dovecot":       "dovecot/core",
+	"elasticsearch": "elastic/elasticsearch",
+	"lighttpd":      "lighttpd/lighttpd1.4",
+	"mariadb":       "mariadb/server",
+	"mongodb":       "mongodb/mongo",
+	"openssh":       "openssh/openssh-portable",
+	"postgresql":    "postgres/postgres",
+	"rabbitmq":      "rabbitmq/rabbitmq-server",
+}
+
+// isProductRepo reports whether a GIT range's repository URL is product's
+// own: named after it ("github.com/redis/redis", ".../openssh.git") or the
+// one productRepos gives.
+func isProductRepo(repoURL, product string) bool {
+	u := strings.ToLower(strings.TrimSuffix(strings.TrimRight(repoURL, "/"), ".git"))
+	parts := strings.Split(u, "/")
+	if len(parts) == 0 {
+		return false
+	}
+	product = strings.ToLower(product)
+	if parts[len(parts)-1] == product {
+		return true
+	}
+	if r, ok := productRepos[product]; ok && len(parts) >= 2 {
+		return parts[len(parts)-2]+"/"+parts[len(parts)-1] == r
+	}
+	return false
+}
+
+// normalizeTag turns a release tag ("v7.4.5", "release-1.25.3",
+// "mariadb-10.11.6", "V_9_3_P2") into the version a banner shows
+// ("7.4.5", "1.25.3", "10.11.6", "9.3p2").
+func normalizeTag(tag, name string) string {
+	t := strings.ToLower(tag)
+	for _, p := range []string{strings.ToLower(name) + "-", "release-", "rel-", "v_", "v"} {
+		if strings.HasPrefix(t, p) && len(t) > len(p) && t[len(p)] >= '0' && t[len(p)] <= '9' {
+			t = t[len(p):]
+			break
+		}
+	}
+	t = strings.ReplaceAll(t, "_", ".")
+	return dotBeforeLetter.ReplaceAllString(t, "$1")
+}
+
+var dotBeforeLetter = regexp.MustCompile(`\.([a-z])`)

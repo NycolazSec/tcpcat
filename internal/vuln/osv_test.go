@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -410,5 +412,150 @@ func TestAffectsSkipsDebianUnimportant(t *testing.T) {
 	}
 	if !unimportant.unimportant() {
 		t.Error("urgency not parsed")
+	}
+}
+
+// TestOSVScannerChecksInferredMatchesAgainstTheCVERecord replays a name-only
+// Redis lookup, trimmed from real OSV data, for a 7.4 release that no
+// distribution ships: most CVEs only have fixes on other branches, so the
+// verdict is inferred and each CVE's own record has the last word.
+func TestOSVScannerChecksInferredMatchesAgainstTheCVERecord(t *testing.T) {
+	distro := func(eco, fixed string) osvAffected {
+		events := []osvEvent{{Introduced: "0"}}
+		if fixed != "" {
+			events = append(events, osvEvent{Fixed: fixed})
+		}
+		return osvAffected{Package: osvPackage{Name: "redis", Ecosystem: eco},
+			Ranges: []osvRange{{Type: "ECOSYSTEM", Events: events}}}
+	}
+	git := func(repo string, events []osvEvent, tags ...string) osvAffected {
+		return osvAffected{Ranges: []osvRange{{Type: "GIT", Repo: repo, Events: events}}, Versions: tags}
+	}
+	query := osvResponse{Vulns: []osvVulnerability{
+		// Fixed on the 7.4 branch itself: decided without the record.
+		{ID: "CLEANSTART-2026-NI16079", Aliases: []string{"CVE-2025-49844"},
+			Affected: []osvAffected{distro("CleanStart", "7.4.6-r0"), distro("CleanStart", "8.0.4-r0")}},
+		// Fixed in 8.0.2 by distros, in 7.4.4 upstream.
+		{ID: "BELL-CVE-2025-27151", Aliases: []string{"CVE-2025-27151"},
+			Affected: []osvAffected{distro("Alpaquita:stream", "8.0.2-r0"), distro("Debian:12", "5:7.0.15-1~deb12u5")}},
+		// A command that only exists from 8.2.
+		{ID: "openSUSE-SU-2025:15698-1", Upstream: []string{"CVE-2025-62507"},
+			Affected: []osvAffected{distro("openSUSE:Tumbleweed", "8.2.3-1.1")}},
+		// One bulletin for flaws in the server and in a bundled module.
+		{ID: "openSUSE-SU-2026:10711-1", Upstream: []string{"CVE-2026-23479", "CVE-2026-23631", "CVE-2026-25589"},
+			Affected: []osvAffected{distro("openSUSE:Tumbleweed", "8.6.3-1.1")}},
+		{ID: "UBUNTU-CVE-2026-25589", Aliases: []string{"CVE-2026-25589"},
+			Affected: []osvAffected{distro("Ubuntu:24.04:LTS", "")}},
+	}}
+	records := map[string]osvVulnerability{
+		"CVE-2025-27151": {ID: "CVE-2025-27151", Affected: []osvAffected{git("https://github.com/redis/redis",
+			[]osvEvent{{Introduced: "d375595d"}, {Fixed: "080b99d9"}, {Introduced: "c9d29f6a"}, {Fixed: "08961e16"}},
+			"8.0.1", "8.0.0", "7.4.3", "7.4.2", "7.4.1", "7.4.0")}},
+		"CVE-2025-62507": {ID: "CVE-2025-62507", Affected: []osvAffected{git("https://github.com/redis/redis",
+			[]osvEvent{{Introduced: "4fa8bf35"}, {Fixed: "ceb01e15"}}, "8.2.2", "8.2.1", "8.2.0")}},
+		"CVE-2026-25589": {ID: "CVE-2026-25589", Affected: []osvAffected{git("https://github.com/redisbloom/redisbloom",
+			[]osvEvent{{Introduced: "0"}, {Fixed: "7aa71f3a"}}, "v2.8.17", "v2.8.16")}},
+		// "from 7.2.0 until 8.6.3": no tags to say otherwise.
+		"CVE-2026-23479": {ID: "CVE-2026-23479", Affected: []osvAffected{git("https://github.com/redis/redis",
+			[]osvEvent{{Introduced: "29622276"}, {Fixed: "bd3b38d4"}})}},
+		// CVE-2026-23631's record cannot be fetched: the row stays.
+	}
+	var fetched []string
+	var mu sync.Mutex
+	s := newTestOSVScanner(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			id := strings.TrimPrefix(r.URL.Path, "/v1/vulns/")
+			mu.Lock()
+			fetched = append(fetched, id)
+			mu.Unlock()
+			rec, ok := records[id]
+			if !ok {
+				http.Error(w, "unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(rec)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(query)
+	})
+
+	got, err := s.GetForSoftware("redis", "7.4.12")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, v := range got {
+		ids = append(ids, v.ID)
+	}
+	if want := "CVE-2026-23479 CVE-2026-23631"; strings.Join(ids, " ") != want {
+		t.Errorf("got %v, want %s", ids, want)
+	}
+	sort.Strings(fetched)
+	if want := "CVE-2025-27151 CVE-2025-62507 CVE-2026-23479 CVE-2026-23631 CVE-2026-25589"; strings.Join(fetched, " ") != want {
+		t.Errorf("fetched records %v, want only the inferred matches: %s", fetched, want)
+	}
+}
+
+func TestRefutedBy(t *testing.T) {
+	redis := "https://github.com/redis/redis"
+	rec := func(repo string, events []osvEvent, tags ...string) osvVulnerability {
+		return osvVulnerability{Affected: []osvAffected{{Ranges: []osvRange{{Type: "GIT", Repo: repo, Events: events}}, Versions: tags}}}
+	}
+	fixed := []osvEvent{{Introduced: "0"}, {Fixed: "abc"}}
+	tests := []struct {
+		name, version string
+		rec           osvVulnerability
+		want          bool
+	}{
+		{"the version is listed", "7.4.3", rec(redis, fixed, "7.4.3", "7.4.2"), false},
+		{"its branch is listed, without it", "7.4.12", rec(redis, fixed, "7.4.3", "7.4.2"), true},
+		{"its branch is listed, but nothing is fixed yet", "7.4.12", rec(redis, []osvEvent{{Introduced: "0"}}, "7.4.3"), false},
+		{"another branch, from the start of the history", "7.4.12", rec(redis, fixed, "8.6.2", "8.6.1"), false},
+		{"another branch, from a later commit", "7.4.12", rec(redis, []osvEvent{{Introduced: "def"}, {LastAffected: "abc"}}, "8.2.2"), true},
+		{"another project only", "7.4.12", rec("https://github.com/valkey-io/valkey", fixed, "8.1.5"), true},
+		{"no GIT ranges", "7.4.12", osvVulnerability{Affected: []osvAffected{{Ranges: []osvRange{{Type: "SEMVER"}}}}}, false},
+		{"tags with a prefix", "1.31.6", rec("https://github.com/nginx/nginx", []osvEvent{{Introduced: "def"}, {Fixed: "abc"}}, "release-1.31.6"), false},
+	}
+	for _, tt := range tests {
+		name := "redis"
+		if strings.Contains(tt.name, "prefix") {
+			name = "nginx"
+		}
+		if got := refutedBy(name, tt.version, tt.rec); got != tt.want {
+			t.Errorf("%s: refutedBy(%q) = %v, want %v", tt.name, tt.version, got, tt.want)
+		}
+	}
+}
+
+func TestIsProductRepo(t *testing.T) {
+	for _, tt := range []struct {
+		repo, product string
+		want          bool
+	}{
+		{"https://github.com/redis/redis", "redis", true},
+		{"https://github.com/redisbloom/redisbloom", "redis", false},
+		{"https://github.com/apache/httpd.git", "apache", true},
+		{"https://github.com/apache/tomcat", "apache", false},
+		{"https://anongit.mindrot.org/openssh.git", "openssh", true},
+		{"https://github.com/openssh/openssh-portable/", "openssh", true},
+		{"https://github.com/MariaDB/server", "mariadb", true},
+	} {
+		if got := isProductRepo(tt.repo, tt.product); got != tt.want {
+			t.Errorf("isProductRepo(%q, %q) = %v, want %v", tt.repo, tt.product, got, tt.want)
+		}
+	}
+}
+
+func TestNormalizeTag(t *testing.T) {
+	for _, tt := range [][3]string{
+		{"7.4.5", "redis", "7.4.5"},
+		{"v2.8.17", "redisbloom", "2.8.17"},
+		{"release-1.31.6", "nginx", "1.31.6"},
+		{"mariadb-10.11.6", "mariadb", "10.11.6"},
+		{"V_9_3_P2", "openssh", "9.3p2"},
+	} {
+		if got := normalizeTag(tt[0], tt[1]); got != tt[2] {
+			t.Errorf("normalizeTag(%q) = %q, want %q", tt[0], got, tt[2])
+		}
 	}
 }

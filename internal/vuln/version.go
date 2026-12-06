@@ -1,6 +1,7 @@
 package vuln
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -156,11 +157,14 @@ func isDigits(s string) bool {
 }
 
 // distroEcosystemPrefixes are the OSV ecosystems whose versions describe a
-// distribution's own package build rather than the upstream project.
+// build of the upstream project: a distribution's own package, or a vendor's
+// image of it (Bitnami, CleanStart, Docker Hardened Images, ...). Language
+// ecosystems (PyPI, npm, ...) are not here: a package there with the same
+// name is another product, like the "redis" client libraries.
 var distroEcosystemPrefixes = []string{
-	"AlmaLinux", "Alpaquita", "Alpine", "Azure Linux", "BellSoft Hardened Containers", "Chainguard",
-	"Debian", "Echo", "Mageia", "MinimOS", "openEuler", "openSUSE", "Photon OS", "Red Hat",
-	"Rocky Linux", "SUSE", "Ubuntu", "Wolfi",
+	"AlmaLinux", "Alpaquita", "Alpine", "Azure Linux", "BellSoft Hardened Containers", "Bitnami", "Chainguard",
+	"CleanStart", "Debian", "Docker Hardened Images", "Echo", "Mageia", "MinimOS", "Minimus", "openEuler",
+	"openSUSE", "Photon OS", "Red Hat", "Rocky Linux", "Root", "SUSE", "TuxCare", "Ubuntu", "Wolfi",
 }
 
 func isDistroEcosystem(ecosystem string) bool {
@@ -190,63 +194,160 @@ func upstreamPart(v string) string {
 }
 
 // IsUpstreamVersionAffected decides whether an upstream version (as read
-// from a banner with no distro packaging suffix, e.g. OpenSSH "10.0p2")
-// is affected, given an OSV entry fetched by package name alone. Such a
-// lookup returns every ecosystem's view of the CVE, and most of them
-// describe something else:
+// from a banner with no distro packaging suffix, e.g. OpenSSH "10.0p2" or
+// Redis "7.4.12") is affected, given every OSV entry for one CVE fetched by
+// package name alone. Such a lookup returns every ecosystem's view of the
+// CVE, and most of them describe something else:
 //
-//   - a distro entry's ranges are in that distro's package versions, and
-//     an entry with no fix ("introduced 0" only: the release has not
-//     patched it, or never will) says nothing about which upstream
-//     versions are affected. Treating it as a range matched every version
-//     ever released.
-//   - a language ecosystem entry (PyPI, npm, ...) is a different product
-//     that shares the name, like the "redis" client libraries.
+//   - a distro entry's ranges are in that distro's package versions. Its fix
+//     is often a backport ("1:9.6p1-3ubuntu13.5", "5:7.0.15-1~deb12u6"):
+//     the old upstream number carries a patch, which says nothing about
+//     which upstream release fixed it. Only a fix shipped as a new upstream
+//     release (see plainRelease) is.
+//   - a project maintains several branches at once (Redis 7.4 and 8.0,
+//     MariaDB 10.11 and 11.8), and each gets its own fix: 7.4.6 fixed a flaw
+//     that 8.0 fixed in 8.0.4. The highest fix any distro shipped is not the
+//     fix of every branch.
+//   - a language ecosystem entry (PyPI, npm, ...) is another product that
+//     shares the name.
 //
-// So the distro entries are only used for their fixes: the highest
-// upstream release any distro shipped as a fix is taken as the upstream
-// fixed version (backports keep an older upstream number, so the highest
-// one is the release that carried the fix itself), and versions from it
-// on are not affected. Entries without an ecosystem (the CVE's own OSV
-// record) are evaluated as before. When no fix is known anywhere but a
-// distro still lists the CVE as open, every version is reported affected.
+// So, from the upstream releases that carried a fix:
+//
+//   - a fix on the version's own branch (same major.minor) decides: the
+//     version is affected below the first one;
+//   - fixes only on later branches mean the fix came after this version;
+//   - fixes on earlier branches (alone, or with later ones) mean this
+//     branch was most likely fixed too: not reported, rather than reporting
+//     every flaw ever fixed elsewhere.
+//
+// With no fix released anywhere, the version is affected only when an entry
+// lists a release of its branch as affected. Entries without an ecosystem
+// (the CVE's own record) are evaluated as before. The inferred answers (see
+// upstreamVerdict) are checked against the CVE's own record by the caller
+// (see refutedBy).
 func IsUpstreamVersionAffected(target string, affected []osvAffected) bool {
+	hit, _ := upstreamVerdict(target, affected)
+	return hit
+}
+
+// upstreamVerdict is IsUpstreamVersionAffected, and whether the answer is
+// certain: it is when a range in upstream versions or a fix on the
+// version's own branch decided it, not when it was inferred from fixes on
+// other branches or from a release of the branch still listed as open.
+func upstreamVerdict(target string, affected []osvAffected) (hit, certain bool) {
 	if len(affected) == 0 {
-		return true
+		return true, false
 	}
-	upstreamFixed, openSomewhere := "", false
+	type fix struct{ introduced, fixed string }
+	var fixes []fix
+	var openVersions []string
 	for _, a := range affected {
 		eco := a.Package.Ecosystem
 		if eco == "" {
 			if IsVersionAffected(target, []osvAffected{a}) {
-				return true
+				return true, true
 			}
 			continue
 		}
-		if !isDistroEcosystem(eco) {
+		if !isDistroEcosystem(eco) || a.unimportant() {
 			continue
 		}
 		for _, r := range a.Ranges {
-			if r.Type != "ECOSYSTEM" {
+			if r.Type != "ECOSYSTEM" && r.Type != "SEMVER" {
 				continue
 			}
-			fixed := false
+			introduced, fixedAny := "0", false
 			for _, e := range r.Events {
-				if e.Fixed == "" || e.Fixed == "0" {
-					continue
-				}
-				fixed = true
-				if u := upstreamPart(e.Fixed); upstreamFixed == "" || CompareVersions(u, upstreamFixed) > 0 {
-					upstreamFixed = u
+				switch {
+				case e.Introduced != "":
+					introduced = "0"
+					if e.Introduced != "0" {
+						introduced = upstreamPart(e.Introduced)
+					}
+				case e.Fixed != "" && e.Fixed != "0":
+					fixedAny = true
+					if up, ok := plainRelease(e.Fixed); ok {
+						fixes = append(fixes, fix{introduced, up})
+					}
 				}
 			}
-			if !fixed && !a.unimportant() {
-				openSomewhere = true
+			if !fixedAny {
+				openVersions = append(openVersions, a.Versions...)
 			}
 		}
 	}
-	if upstreamFixed != "" {
-		return CompareVersions(target, upstreamFixed) < 0
+	branch := branchOf(target)
+	var sameBranch []string
+	lower, higher := false, false
+	for _, f := range fixes {
+		if f.introduced != "0" && CompareVersions(target, f.introduced) < 0 {
+			continue // the flaw came after this version
+		}
+		switch c := CompareVersions(branchOf(f.fixed), branch); {
+		case c == 0:
+			sameBranch = append(sameBranch, f.fixed)
+		case c < 0:
+			lower = true
+		default:
+			higher = true
+		}
 	}
-	return openSomewhere
+	if len(sameBranch) > 0 {
+		first := sameBranch[0]
+		for _, f := range sameBranch[1:] {
+			if CompareVersions(f, first) < 0 {
+				first = f
+			}
+		}
+		return CompareVersions(target, first) < 0, true
+	}
+	if lower || higher {
+		return higher && !lower, false
+	}
+	for _, v := range openVersions {
+		if CompareVersions(branchOf(upstreamPart(v)), branch) == 0 {
+			return true, false
+		}
+	}
+	return false, false
 }
+
+// plainRevision matches the package revisions that ship an upstream release
+// as it is: Debian's first upload ("-1") or a new upstream release in a
+// stable distribution ("-0+deb12u1", "-0ubuntu0.24.04.1"), Alpine-style
+// "-r0", openSUSE's "-1.1", Mageia's "-1.mga9", or none at all (Bitnami).
+// Any other revision may carry a backported patch.
+var plainRevision = regexp.MustCompile(`^(|0|1|r0|e0|1\.1|1\.mga\d+|0\+deb\d+u1|0ubuntu0\.\d+\.\d+\.1)$`)
+
+// plainRelease returns the upstream release a distro version ships when it
+// ships it unpatched ("1:9.3p2-1" -> "9.3p2"), and false for a backport
+// ("1:8.9p1-3ubuntu0.3", "5:7.0.15-1~deb12u6") or a downgrade ("+really").
+func plainRelease(v string) (string, bool) {
+	s := v
+	if i := strings.Index(s, ":"); i > 0 && isDigits(s[:i]) {
+		s = s[i+1:]
+	}
+	if strings.Contains(s, "really") {
+		return "", false
+	}
+	up, rev := s, ""
+	if i := strings.LastIndex(s, "-"); i > 0 {
+		up, rev = s[:i], s[i+1:]
+	}
+	if !plainRevision.MatchString(rev) {
+		return "", false
+	}
+	if i := strings.IndexAny(up, "+~"); i > 0 {
+		up = up[:i]
+	}
+	return up, up != ""
+}
+
+// branchOf is a version's release branch: its first two numbers ("7.4.12"
+// -> "7.4", "10.0p2" -> "10.0"). A single number is its own branch.
+func branchOf(v string) string {
+	nums := leadingNumbers.FindAllString(v, 2)
+	return strings.Join(nums, ".")
+}
+
+var leadingNumbers = regexp.MustCompile(`\d+`)
