@@ -61,7 +61,8 @@ type Identification struct {
 	Source       string   `json:"source"` // "probe", "model", "port" or "none"
 	Confidence   float64  `json:"confidence"`
 	Alternatives []string `json:"alternatives,omitempty"`
-	Note         string   `json:"note,omitempty"`    // e.g. the detector named it differently
+	Note         string   `json:"note,omitempty"` // e.g. the detector named it differently
+	noteByModel  bool     // Note is the banner model's reading, not the detector's
 	Refined      string   `json:"refined,omitempty"` // the protocol-level answer the port narrowed down
 }
 
@@ -118,8 +119,24 @@ func (a *Analyzer) Analyze(results []scan.TargetResult, opt Options) Report {
 		opt.Vantage = Internet
 	}
 	rep := Report{Vantage: opt.Vantage, Lang: opt.Lang, Story: scanStory(results, opt.Lang)}
+	if absent := noRouteHosts(results); len(absent) > 0 {
+		rep.Alerts = append(rep.Alerts, tr(opt.Lang, "alert-no-route", hostList(opt.Lang, absent)))
+	}
+	// Hosts on which every port tested stayed silent share one alert.
+	var blindTested []int
+	blindByTested := map[int][]string{}
 	for _, h := range blindHosts(results) {
-		alert := tr(opt.Lang, "alert-blind", h.host, h.tested)
+		if blindByTested[h.tested] == nil {
+			blindTested = append(blindTested, h.tested)
+		}
+		blindByTested[h.tested] = append(blindByTested[h.tested], h.host)
+	}
+	for _, tested := range blindTested {
+		key := "alert-blind"
+		if opt.Vantage == Internal {
+			key = "alert-blind-internal" // most often, no machine at all
+		}
+		alert := tr(opt.Lang, key, hostList(opt.Lang, blindByTested[tested]), tested)
 		if opt.BehindNAT {
 			alert += " " + tr(opt.Lang, "alert-blind-nat")
 		}
@@ -188,9 +205,16 @@ func blindHosts(results []scan.TargetResult) []blindHost {
 			c.filtered++
 		}
 	}
+	absent := map[string]bool{}
+	for _, h := range noRouteHosts(results) {
+		absent[h] = true // no machine there: not one that ignores you
+	}
 	var out []blindHost
 	for _, h := range order {
 		c := counts[h]
+		if absent[h] {
+			continue
+		}
 		if tested := c.open + c.closed + c.filtered; c.open == 0 && c.filtered >= 3 && c.closed <= 1 {
 			out = append(out, blindHost{h, tested})
 		}
@@ -333,8 +357,11 @@ func (a *Analyzer) identify(r scan.TargetResult) Identification {
 			id := Identification{ID: s.ID, Name: s.Name, Source: "probe", Confidence: 0.99}
 			// A model that strongly disagrees on the kind of service is
 			// worth showing, not overriding: the probe spoke the protocol.
-			if guessed != nil && guess.P >= 0.9 && guessed.Protocol() != s.Protocol() {
-				id.Note = guessed.Name
+			// Reading an HTTP banner as a web server is no disagreement
+			// with a service that speaks HTTP (ComfyUI's aiohttp banner).
+			if guessed != nil && guess.P >= 0.9 && guessed.Protocol() != s.Protocol() &&
+				(!s.SpeaksHTTP() || !isWeb(guessed.Protocol())) {
+				id.Note, id.noteByModel = guessed.Name, true
 			}
 			return id
 		}
@@ -439,7 +466,11 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 		f.Evidence = append(f.Evidence, tr(lang, "ev-refined", r.Port, id.Name))
 	}
 	if id.Note != "" {
-		f.Evidence = append(f.Evidence, tr(lang, "ev-disagree", id.Note))
+		key := "ev-disagree"
+		if id.noteByModel {
+			key = "ev-disagree-model"
+		}
+		f.Evidence = append(f.Evidence, tr(lang, key, id.Note))
 	}
 	if len(id.Alternatives) > 0 {
 		f.Evidence = append(f.Evidence, tr(lang, "ev-alt", strings.Join(id.Alternatives, ", ")))

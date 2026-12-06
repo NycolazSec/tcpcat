@@ -19,6 +19,9 @@ messages:
   # en: %s: all %d ports tested are filtered. Either the machine is off, or it (or a firewall on the way) is ignoring your address, for instance after spotting the scan, or it only opens to a VPN or after a port-knocking sequence. This scan cannot tell what the machine exposes: check again from another connection (a phone's hotspot, for instance).
   # fr: %s : les %d ports testés sont tous filtrés. Soit la machine est éteinte, soit elle (ou un pare-feu sur le chemin) ignore votre adresse, par exemple après avoir repéré le scan, soit elle ne s'ouvre qu'à un VPN ou après une séquence de port-knocking. Ce scan ne permet pas de savoir ce qu'elle expose : revérifiez depuis une autre connexion (le partage de connexion d'un téléphone, par exemple).
   alert-blind: ""
+  # en: %s: all %d ports tested are filtered. Inside a network, it most often means that no machine uses the address: nothing answered the scanner's ARP request, so its connections timed out. Otherwise the machine is off, or a firewall on it drops everything from your address.
+  # fr: %s : les %d ports testés sont tous filtrés. À l'intérieur d'un réseau, cela veut le plus souvent dire qu'aucune machine n'utilise cette adresse : personne n'a répondu à la requête ARP du scanner, et ses connexions ont expiré. Sinon, la machine est éteinte, ou un pare-feu sur elle jette tout ce qui vient de votre adresse.
+  alert-blind-internal: ""
   # en: You scan from behind a router (a private address): a scan that is too fast can fill its connection table, and it then drops the scan's connections, which gives exactly this result. Scan again with fewer connections at once (-w 16).
   # fr: Vous scannez derrière une box (adresse privée) : un scan trop rapide peut remplir sa table de connexions, et elle jette alors celles du scan, ce qui donne exactement ce résultat. Relancez avec moins de connexions à la fois (-w 16).
   alert-blind-nat: ""
@@ -28,6 +31,9 @@ messages:
   # en: %s: its %d open ports accept connections, but no service answered on any of them. Something on the way (an anti-DDoS, a SYN proxy, a firewall) may be answering for the machine, or cutting the exchange short: what follows rests on the port numbers alone.
   # fr: %s : ses %d ports ouverts acceptent la connexion, mais aucun service n'a répondu. Un équipement sur le chemin (anti-DDoS, proxy SYN, pare-feu) répond peut-être à la place de la machine, ou coupe l'échange : ce qui suit repose sur les seuls numéros de port.
   alert-mute: ""
+  # en: Nothing answers at %s: the system found no route to it (on a local network, no machine replied to ARP). The address is probably unused; if a machine should be there, it is off or unplugged.
+  # fr: Rien ne répond à %s : le système n'a trouvé aucune route (sur un réseau local, aucune machine n'a répondu à l'ARP). L'adresse est sans doute inutilisée ; si une machine doit s'y trouver, elle est éteinte ou débranchée.
+  alert-no-route: ""
   # en: answers anonymous API discovery
   # fr: répond aux requêtes anonymes de découverte de l'API
   chk-api-200: ""
@@ -109,6 +115,9 @@ messages:
   # en: %d dropped silently
   # fr: %d filtré(s) en silence
   count-dropped: ""
+  # en: %d unreachable (no route)
+  # fr: %d injoignable(s) (pas de route)
+  count-no-route: ""
   # en: %d open
   # fr: %d ouvert(s)
   count-open: ""
@@ -196,6 +205,9 @@ messages:
   # en: the detector named it %q; the evidence above wins
   # fr: le détecteur l'avait nommé %q ; les preuves ci-dessus l'emportent
   ev-disagree: ""
+  # en: the banner model read it as %q; the probe wins
+  # fr: le modèle lisait plutôt %q dans la bannière ; la sonde l'emporte
+  ev-disagree-model: ""
   # en: in CISA's catalog of exploited vulnerabilities: %s
   # fr: dans le catalogue CISA des failles exploitées : %s
   ev-kev: ""

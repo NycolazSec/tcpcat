@@ -289,7 +289,7 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 		case strings.HasPrefix(b, "-NOAUTH") || strings.HasPrefix(b, "-DENIED"):
 			add(Check{Kind: CheckOK, Text: tr(lang, "chk-auth-required")})
 			authVerified = true
-		case strings.HasPrefix(b, "$"):
+		case strings.HasPrefix(b, "redis_version:") || strings.HasPrefix(b, "$"): // INFO answered ("$" before 1.13)
 			add(Check{Kind: CheckIssue, Severity: "critical", Text: tr(lang, "chk-redis-open"), Fix: f.Fix})
 			openProved = true
 		}

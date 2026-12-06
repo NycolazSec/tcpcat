@@ -592,8 +592,8 @@ func TestProbeRedisParsesVersion(t *testing.T) {
 	if !ok {
 		t.Fatal("probeRedis() ok = false, want true")
 	}
-	if got.Name != "redis" || got.Version != "7.2.4" {
-		t.Errorf("probeRedis() = %+v, want Name=redis Version=7.2.4", got)
+	if got.Name != "redis" || got.Version != "7.2.4" || got.Banner != "redis_version:7.2.4" {
+		t.Errorf("probeRedis() = %+v, want Name=redis Version=7.2.4 Banner=redis_version:7.2.4", got)
 	}
 }
 
@@ -711,9 +711,10 @@ func containsSubstring(haystack []string, substr string) bool {
 
 func TestSMBv1EnabledAcceptsLegacyDialect(t *testing.T) {
 	// A real SMB1 NEGOTIATE success response: header + WordCount=17 (the
-	// standard core-protocol response size) with the rest zeroed -- only
-	// Protocol/Command/Status/WordCount actually matter to smbv1Enabled.
-	resp := make([]byte, 4+32+1)
+	// NT LM 0.12 response size), DialectIndex 0 (the one dialect offered),
+	// the rest zeroed -- only Protocol/Command/Status/WordCount and the
+	// DialectIndex actually matter to smbv1Enabled.
+	resp := make([]byte, 4+32+1+17*2)
 	resp[4], resp[5], resp[6], resp[7] = 0xff, 'S', 'M', 'B'
 	resp[8] = 0x72  // Command = NEGOTIATE
 	resp[4+32] = 17 // WordCount
@@ -878,5 +879,144 @@ func TestDetectServiceJARMOnNonStandardTLSPort(t *testing.T) {
 	noJARM := DetectService("127.0.0.1", port, 2*time.Second, true, "", false, false)
 	if noJARM.JARM != nil {
 		t.Errorf("JARM must not run on a non-standard port without --jarm")
+	}
+}
+
+// Samba with SMB1 turned off ("server min protocol = SMB2") answers an SMB1
+// NEGOTIATE in SMB1 format, with status 0, one word, and DialectIndex
+// 0xFFFF: none of the dialects offered. That is SMB1 refused, not enabled.
+func TestSMBv1EnabledRejectsNoDialectAnswer(t *testing.T) {
+	resp := []byte{0x00, 0x00, 0x00, 0x25, 0xff, 'S', 'M', 'B', 0x72, 0, 0, 0, 0, 0x80, 0x03, 0x40}
+	resp = append(resp, make([]byte, 20)...)
+	resp = append(resp, 0x01, 0xff, 0xff, 0x00, 0x00) // WordCount 1, DialectIndex 0xFFFF, ByteCount 0
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		buf := make([]byte, 1024)
+		_, _ = conn.Read(buf)
+		_, _ = conn.Write(resp)
+	}()
+
+	if smbv1Enabled(ln.Addr().String(), 2*time.Second) {
+		t.Error("smbv1Enabled() = true for a server that picked no dialect")
+	}
+}
+
+func TestClassify220(t *testing.T) {
+	for _, tt := range []struct {
+		name, banner, feat string
+		port               int
+		want               string
+	}{
+		{"says FTP", "220 ProFTPD Server ready", "", 2100, "ftp"},
+		{"says ESMTP", "220 mx.example.org ESMTP", "", 21, "smtp"},
+		{"custom greeting, FEAT answered", "220 Floor 2 copier - scans", "211-Features:\r\n", 2100, "ftp"},
+		{"custom greeting, login asked", "220 Welcome", "530 Please login with USER and PASS.\r\n", 2100, "ftp"},
+		{"custom greeting, mail server refuses FEAT", "220 Welcome", "502 5.5.2 Error: command not recognized\r\n", 21, "smtp"},
+		{"custom greeting, no answer, FTP port", "220 Welcome", "", 21, "ftp"},
+		{"custom greeting, no answer, other port", "220 Welcome", "", 2525, "smtp"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client, server := net.Pipe()
+			defer func() { _ = client.Close() }()
+			go func() {
+				defer func() { _ = server.Close() }()
+				buf := make([]byte, 64)
+				_ = server.SetDeadline(time.Now().Add(2 * time.Second))
+				if _, err := server.Read(buf); err != nil || tt.feat == "" {
+					return
+				}
+				_, _ = server.Write([]byte(tt.feat))
+			}()
+			if got := classify220(client, tt.banner, tt.port); got != tt.want {
+				t.Errorf("classify220(%q, %d) = %q, want %q", tt.banner, tt.port, got, tt.want)
+			}
+		})
+	}
+}
+
+// busybox telnetd opens with option requests only; refused, it sends its
+// login prompt.
+func TestTelnetTextRefusesOptionsAndReadsThePrompt(t *testing.T) {
+	first := []byte{0xff, 0xfd, 0x01, 0xff, 0xfd, 0x1f, 0xff, 0xfb, 0x01, 0xff, 0xfb, 0x03}
+	client, server := net.Pipe()
+	defer func() { _ = client.Close() }()
+	got := make(chan []byte, 1)
+	go func() {
+		defer func() { _ = server.Close() }()
+		buf := make([]byte, 64)
+		_ = server.SetDeadline(time.Now().Add(2 * time.Second))
+		n, _ := server.Read(buf)
+		got <- append([]byte(nil), buf[:n]...)
+		_, _ = server.Write([]byte("\r\r\nswitch login: "))
+	}()
+	if text := strings.TrimSpace(telnetText(client, first)); text != "switch login:" {
+		t.Errorf("telnetText() = %q", text)
+	}
+	want := []byte{0xff, 0xfc, 0x01, 0xff, 0xfc, 0x1f, 0xff, 0xfe, 0x01, 0xff, 0xfe, 0x03}
+	if r := <-got; string(r) != string(want) {
+		t.Errorf("refusals sent = % x, want % x", r, want)
+	}
+}
+
+func TestStoredSMBDialectIdentifiesSMB(t *testing.T) {
+	if name, fromBanner := IdentifyStoredBanner("SMB 2.1", 445); name != "microsoft-ds" || !fromBanner {
+		t.Errorf("IdentifyStoredBanner(SMB 2.1) = %q, %v", name, fromBanner)
+	}
+	if _, version, _, _, ok := matchBannerSignature("SMB 3.1.1"); !ok || version != "" {
+		t.Errorf("a dialect is not a software version: %q, %v", version, ok)
+	}
+}
+
+// End to end: a Telnet server that only negotiates options at first is
+// named telnet, with its login prompt as the banner.
+func TestDetectServiceReadsTelnetPrompt(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer func() { _ = c.Close() }()
+				_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+				_, _ = c.Write([]byte{0xff, 0xfd, 0x01, 0xff, 0xfb, 0x01})
+				buf := make([]byte, 64)
+				if n, _ := c.Read(buf); n > 0 {
+					_, _ = c.Write([]byte("\r\nswitch login: "))
+				}
+				_, _ = c.Read(buf)
+			}(conn)
+		}
+	}()
+	port := ln.Addr().(*net.TCPAddr).Port
+	got := DetectService("127.0.0.1", port, 2*time.Second, false, "", false, false)
+	if got.Name != "telnet" || got.Banner != "switch login:" {
+		t.Errorf("DetectService() = name %q, banner %q", got.Name, got.Banner)
+	}
+}
+
+func TestSplitTelnet(t *testing.T) {
+	in := []byte{'a', 0xff, 0xff, 'b', 0xff, 0xfa, 0x18, 0x01, 0xff, 0xf0, 'c', 0xff, 0xfd, 0x18, 0xff, 0xfc, 0x01, 'd', 0xff}
+	text, reply := splitTelnet(in)
+	if string(text) != "a\xffbcd" {
+		t.Errorf("text = %q", text)
+	}
+	if want := []byte{0xff, 0xfc, 0x18}; string(reply) != string(want) {
+		t.Errorf("reply = % x, want % x (refuse DO, ignore WONT)", reply, want)
 	}
 }

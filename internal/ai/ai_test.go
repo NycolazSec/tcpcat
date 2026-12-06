@@ -350,3 +350,66 @@ func TestVulnsWithoutSeriousOnesAreCounted(t *testing.T) {
 		t.Fatalf("evidence: %q", f.Evidence)
 	}
 }
+
+// An address where every connection got "no route to host" has no machine
+// behind it; it is not a firewall refusing ports, nor a host ignoring you.
+func TestNoRouteMeansNoMachine(t *testing.T) {
+	a := analyzer(t)
+	noRoute := func(ip string, port int) scan.TargetResult {
+		return scan.TargetResult{IP: ip, Port: port, State: "FILTERED", Reason: "dial tcp " + ip + ": connect: no route to host"}
+	}
+	// The first connections time out while ARP looks for the machine.
+	timeout := func(ip string, port int) scan.TargetResult {
+		return scan.TargetResult{IP: ip, Port: port, State: "FILTERED", Reason: "Connection Timeout"}
+	}
+	results := []scan.TargetResult{timeout("10.0.0.22", 21), noRoute("10.0.0.22", 22), noRoute("10.0.0.22", 80), noRoute("10.0.0.23", 80),
+		noRoute("10.0.0.23", 443), noRoute("10.0.0.23", 22)}
+	rep := a.Analyze(results, Options{Vantage: Internal})
+	if len(rep.Alerts) != 1 || !strings.HasPrefix(rep.Alerts[0], "Nothing answers at 10.0.0.22, 10.0.0.23:") {
+		t.Fatalf("alerts: %q", rep.Alerts)
+	}
+	for _, line := range rep.Story {
+		if strings.Contains(line, "firewall") {
+			t.Fatalf("no machine is not a firewall: %q", rep.Story)
+		}
+	}
+	// The same answer on some ports of a machine that answers on others is
+	// a firewall rejecting them.
+	mixed := []scan.TargetResult{{IP: "10.0.0.5", Port: 22, State: "OPEN"}, noRoute("10.0.0.5", 80), noRoute("10.0.0.5", 443)}
+	rep = a.Analyze(mixed, Options{Vantage: Internal})
+	if len(rep.Alerts) != 0 || !contains(rep.Story, tr("en", "story-reject", "80, 443")) {
+		t.Fatalf("mixed: alerts %q, story %q", rep.Alerts, rep.Story)
+	}
+}
+
+// Silent addresses share one alert; inside a network, it says what that
+// most often means.
+func TestBlindHostsShareOneAlert(t *testing.T) {
+	a := analyzer(t)
+	var results []scan.TargetResult
+	for _, ip := range []string{"10.0.0.23", "10.0.0.22"} {
+		for _, p := range []int{21, 22, 80} {
+			results = append(results, scan.TargetResult{IP: ip, Port: p, State: "FILTERED", Reason: "Connection Timeout"})
+		}
+	}
+	rep := a.Analyze(results, Options{Vantage: Internal})
+	if want := tr("en", "alert-blind-internal", "10.0.0.22, 10.0.0.23", 3); len(rep.Alerts) != 1 || rep.Alerts[0] != want {
+		t.Fatalf("internal: %q", rep.Alerts)
+	}
+	rep = a.Analyze(results, Options{})
+	if want := tr("en", "alert-blind", "10.0.0.22, 10.0.0.23", 3); len(rep.Alerts) != 1 || rep.Alerts[0] != want {
+		t.Fatalf("internet: %q", rep.Alerts)
+	}
+}
+
+// ComfyUI's banner is its HTTP server's; the model reading it as a web
+// server is no disagreement with a probe that identified ComfyUI.
+func TestHTTPBannerOfAnHTTPServiceIsNoDisagreement(t *testing.T) {
+	a := analyzer(t)
+	r := scan.TargetResult{IP: "203.0.113.10", Port: 8188, State: "OPEN", Reason: "SYN-ACK Received", Service: "comfyui",
+		Banner: "Python/3.12 aiohttp/3.14.5", Findings: []string{"no login: anyone can run jobs on it and see its images"}}
+	f := find(t, a.Analyze([]scan.TargetResult{r}, Options{}), 8188)
+	if f.Service.ID != "comfyui" || f.Service.Note != "" {
+		t.Fatalf("identification: %+v", f.Service)
+	}
+}

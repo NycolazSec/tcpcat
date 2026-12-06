@@ -178,6 +178,17 @@ func DetectService(ip string, port int, timeout time.Duration, insecureSkipVerif
 			info.SSHPosture = sshPostureFromConn(conn, ident, leftover)
 		}
 
+		// Telnet opens with option negotiation (IAC bytes), all control
+		// codes: stored as is, the banner would be empty, as if the service
+		// had said nothing. Its text (a login prompt) comes once the options
+		// are settled. Checked on the bytes: a regexp reads 0xFF as an
+		// invalid UTF-8 rune, not as IAC.
+		if n >= 2 && buf[0] == 0xff && buf[1] >= 0xfb && buf[1] <= 0xfe {
+			info.Name = "telnet"
+			info.Banner = sanitizeBanner(strings.TrimSpace(telnetText(conn, buf[:n])))
+			return info
+		}
+
 		// Try the curated signature table first: it names the exact
 		// product (proftpd, postfix, nginx, ...) and pulls a version out of
 		// the banner, which is what CVE correlation keys on -- a bare "ftp"
@@ -209,11 +220,7 @@ func DetectService(ip string, port int, timeout time.Duration, insecureSkipVerif
 			return info
 		}
 		if strings.HasPrefix(rawBanner, "220") {
-			if strings.Contains(strings.ToLower(rawBanner), "ftp") {
-				info.Name = "ftp"
-			} else {
-				info.Name = "smtp"
-			}
+			info.Name = classify220(conn, rawBanner, port)
 			return info
 		}
 		if strings.HasPrefix(rawBanner, "+OK") {
@@ -676,6 +683,9 @@ func probeRedis(conn net.Conn, timeout time.Duration) (ServiceInfo, bool) {
 		rest := resp[idx+len("redis_version:"):]
 		if end := strings.IndexAny(rest, "\r\n"); end != -1 {
 			info.Version = rest[:end]
+			// The first line of an INFO reply is its length ("$5516"):
+			// the version line says what answered.
+			info.Banner = sanitizeBanner("redis_version:" + info.Version)
 		}
 	}
 	return info, true
@@ -897,7 +907,7 @@ func smbv1Enabled(addr string, timeout time.Duration) bool {
 
 	buf := make([]byte, 128)
 	n, err := conn.Read(buf)
-	if err != nil || n < 4+32+1 {
+	if err != nil || n < 4+32+3 {
 		return false
 	}
 	if buf[4] != 0xff || buf[5] != 'S' || buf[6] != 'M' || buf[7] != 'B' {
@@ -905,7 +915,12 @@ func smbv1Enabled(addr string, timeout time.Duration) bool {
 	}
 	status := binary.LittleEndian.Uint32(buf[9:13])
 	wordCount := buf[4+32]
-	return status == 0 && wordCount > 0
+	// A server with SMB1 turned off still answers in SMB1 format, with one
+	// word: DialectIndex 0xFFFF, "none of your dialects" (MS-CIFS 2.2.4.52.2;
+	// Samba with "server min protocol = SMB2" does this). Only a real
+	// NT LM 0.12 answer (17 words) picking the dialect is SMBv1 in use.
+	dialectIndex := binary.LittleEndian.Uint16(buf[4+32+1 : 4+32+3])
+	return status == 0 && wordCount > 1 && dialectIndex != 0xffff
 }
 
 var rdpProtocolNames = map[uint32]string{
@@ -953,4 +968,124 @@ func probeRDP(conn net.Conn, timeout time.Duration) (ServiceInfo, bool) {
 		}
 	}
 	return info, true
+}
+
+// ftpPorts are the ports FTP conventionally runs on (21, FTPS 990, and the
+// common unprivileged 2121).
+var ftpPorts = map[int]bool{21: true, 990: true, 2121: true}
+
+// classify220 names the service behind a "220" greeting, which FTP and SMTP
+// both send. The greeting usually says which ("ProFTPD", "ESMTP Postfix");
+// a custom one ("220 Floor 2 copier - scans") does not. Then FEAT, which
+// FTP servers answer before login ("211-Features", or "530" to ask for one)
+// and mail servers refuse (500/502, usually with a 5.x.x code), settles it.
+// The port decides when the answer does not.
+func classify220(conn net.Conn, banner string, port int) string {
+	lower := strings.ToLower(banner)
+	switch {
+	case strings.Contains(lower, "ftp"):
+		return "ftp"
+	case strings.Contains(lower, "smtp") || strings.Contains(lower, "mail"):
+		return "smtp"
+	}
+	fallback := "smtp"
+	if ftpPorts[port] {
+		fallback = "ftp"
+	}
+	if conn == nil {
+		return fallback
+	}
+	_ = conn.SetDeadline(time.Now().Add(1500 * time.Millisecond))
+	if _, err := conn.Write([]byte("FEAT\r\n")); err != nil {
+		return fallback
+	}
+	reply := make([]byte, 256)
+	n, _ := conn.Read(reply)
+	switch r := string(reply[:n]); {
+	case strings.HasPrefix(r, "211") || strings.HasPrefix(r, "530"):
+		return "ftp"
+	case smtpRefusal.MatchString(r):
+		return "smtp"
+	}
+	return fallback
+}
+
+// smtpRefusal is a mail server refusing an unknown command with an enhanced
+// status code ("500 5.5.2 Syntax error", "502 5.5.1 Unrecognized command").
+var smtpRefusal = regexp.MustCompile(`^5\d\d[ -][245]\.\d{1,3}\.\d{1,3}`)
+
+// telnetText settles a Telnet server's option negotiation by refusing every
+// option (DO -> WONT, WILL -> DONT), the way a dumb client does, and
+// returns the text the server sends next: usually its login prompt.
+func telnetText(conn net.Conn, first []byte) string {
+	text, reply := splitTelnet(first)
+	deadline := time.Now().Add(1500 * time.Millisecond)
+	buf := make([]byte, 512)
+	for round := 0; round < 4 && strings.TrimSpace(string(text)) == "" && time.Now().Before(deadline); round++ {
+		if len(reply) > 0 {
+			_ = conn.SetWriteDeadline(deadline)
+			if _, err := conn.Write(reply); err != nil {
+				break
+			}
+		}
+		_ = conn.SetReadDeadline(deadline)
+		n, _ := conn.Read(buf)
+		if n == 0 {
+			break
+		}
+		var more []byte
+		more, reply = splitTelnet(buf[:n])
+		text = append(text, more...)
+	}
+	return string(text)
+}
+
+// splitTelnet separates a Telnet stream's text from its IAC commands, and
+// returns the refusals to send for the options the server asked about.
+func splitTelnet(b []byte) (text, reply []byte) {
+	const (
+		iac  = 0xff
+		will = 0xfb
+		wont = 0xfc
+		do   = 0xfd
+		dont = 0xfe
+		sb   = 0xfa
+		se   = 0xf0
+	)
+	for len(b) > 0 {
+		if b[0] != iac {
+			text = append(text, b[0])
+			b = b[1:]
+			continue
+		}
+		if len(b) < 2 {
+			break
+		}
+		switch cmd := b[1]; {
+		case cmd == iac: // an escaped 0xff data byte
+			text = append(text, iac)
+			b = b[2:]
+		case cmd >= will && cmd <= dont:
+			if len(b) < 3 {
+				return text, reply
+			}
+			answer := byte(wont)
+			if cmd == will || cmd == wont {
+				answer = dont
+			}
+			if cmd == do || cmd == will {
+				reply = append(reply, iac, answer, b[2])
+			}
+			b = b[3:]
+		case cmd == sb: // subnegotiation: skip past IAC SE
+			end := bytes.Index(b[2:], []byte{iac, se})
+			if end < 0 {
+				return text, reply
+			}
+			b = b[2+end+2:]
+		default:
+			b = b[2:]
+		}
+	}
+	return text, reply
 }
