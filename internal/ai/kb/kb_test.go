@@ -210,3 +210,33 @@ func TestPlexIsLoaded(t *testing.T) {
 		t.Error("port 32400 does not lead to plex")
 	}
 }
+
+// Mumble listens on 64738 TCP and UDP and is meant to be public for players.
+func TestMumbleIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("mumble")
+	if s == nil {
+		t.Fatal("mumble: missing from the dictionary")
+	}
+	if s.Exposure != Public {
+		t.Errorf("mumble: exposure %q, want %q", s.Exposure, Public)
+	}
+	foundTCP := false
+	for _, m := range d.ByPort(64738) {
+		if m.ID == "mumble" {
+			foundTCP = true
+		}
+	}
+	if !foundTCP {
+		t.Error("port 64738/tcp does not lead to mumble")
+	}
+	foundUDP := false
+	for _, m := range d.ByUDPPort(64738) {
+		if m.ID == "mumble" {
+			foundUDP = true
+		}
+	}
+	if !foundUDP {
+		t.Error("port 64738/udp does not lead to mumble")
+	}
+}

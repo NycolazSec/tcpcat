@@ -1423,6 +1423,19 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password; keep it off the internet.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe ; gardez-le hors d'Internet.
+  - id: mumble
+    name: Mumble
+    category: game
+    ports: [64738]
+    udp: [64738]
+    exposure: public
+    risk: info
+    what:
+      en: Mumble voice chat server for players.
+      fr: Serveur de discussion vocale Mumble pour les joueurs.
+    why:
+      en: Meant to be public; keep the server software up to date and set a server password or channel ACLs if it is not open to everyone.
+      fr: Fait pour être public ; gardez le logiciel du serveur à jour et définissez un mot de passe ou des ACL de salon s'il n'est pas ouvert à tous.
   - id: pterodactyl-wings
     name: Pterodactyl Wings
     parent: http
