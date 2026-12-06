@@ -229,6 +229,9 @@ messages:
   # en: known vulnerabilities for this version: %d, the most serious: %s
   # fr: failles connues pour cette version : %d, les plus graves : %s
   ev-vulns: "vulnerabilidades conocidas de esta versión: %d; las más graves: %s"
+  # en: known vulnerabilities for this version: %d, none rated 7 or more
+  # fr: failles connues pour cette version : %d, aucune notée 7 ou plus
+  ev-vulns-count: "vulnerabilidades conocidas de esta versión: %d; ninguna con nota de 7 o más"
   # en: its API answered with Wings' own error message
   # fr: son API a répondu avec le message d'erreur propre à Wings
   ev-wings: "su API respondió con el mensaje de error propio de Wings"
@@ -244,6 +247,9 @@ messages:
   # en: Check that it asks for a password or a certificate, even on the internal network.
   # fr: Vérifiez qu'il demande un mot de passe ou un certificat, même sur le réseau interne.
   fix-internal: "Revisa que pida una contraseña o un certificado, incluso en la red interna."
+  # en: Turn on its authentication, or let only the machines that need it reach it: any machine on the network, or whoever takes control of one, can use it as it is.
+  # fr: Activez son authentification, ou ne laissez l'atteindre que les machines qui en ont besoin : en l'état, n'importe quelle machine du réseau, ou quiconque en prend le contrôle, peut s'en servir.
+  fix-internal-open: "Activa su autenticación, o deja que solo lleguen a él las máquinas que lo necesitan: tal como está, cualquier máquina de la red, o quien tome el control de una, puede usarlo."
   # en: Set --anonymous-auth=false and --authorization-mode=Webhook on the kubelet, and close 10250 to everything but the control plane.
   # fr: Réglez --anonymous-auth=false et --authorization-mode=Webhook sur le kubelet, et fermez le 10250 à tout sauf au plan de contrôle.
   fix-kubelet: "Pon --anonymous-auth=false y --authorization-mode=Webhook en el kubelet, y cierra el 10250 a todo menos al plano de control."
@@ -325,6 +331,9 @@ messages:
   # en: a machine exposing %d services
   # fr: une machine qui expose %d services
   prof-generic: "una máquina que expone %d servicios"
+  # en: a machine exposing one service: %s
+  # fr: une machine qui n'expose qu'un service : %s
+  prof-generic-named: "una máquina que expone un solo servicio: %s"
   # en: a machine exposing one service
   # fr: une machine qui expose un seul service
   prof-generic-one: "una máquina que expone un servicio"
@@ -385,6 +394,9 @@ messages:
   # en: %s is reachable from this network: make sure it requires a login
   # fr: %s est joignable depuis ce réseau : vérifiez qu'il exige une authentification
   title-internal-check: "%s es alcanzable desde esta red: asegúrate de que exija iniciar sesión"
+  # en: %s answers anyone on this network, without authentication
+  # fr: %s répond à n'importe qui sur ce réseau, sans authentification
+  title-internal-open: "%s responde a cualquiera en esta red, sin autenticación"
   # en: %s is reachable from this network and refuses anonymous clients
   # fr: %s est joignable depuis ce réseau et refuse les clients anonymes
   title-internal-verified: "%s es alcanzable desde esta red y rechaza a los clientes anónimos"

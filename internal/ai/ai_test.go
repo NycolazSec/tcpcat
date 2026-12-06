@@ -290,3 +290,63 @@ func TestPrivatePortFromTheInternetMentionsAllowLists(t *testing.T) {
 		t.Fatalf("an internal scan has nothing to say about allow lists: %v", f.Evidence)
 	}
 }
+
+// Inside the network, a service a probe got into without credentials is not
+// "as expected": any machine on the network can use it.
+func TestInternalVantageFlagsOpenAccess(t *testing.T) {
+	a := analyzer(t)
+	at := func(ip string, port int, svc string, findings ...string) scan.TargetResult {
+		return scan.TargetResult{IP: ip, Port: port, State: "OPEN", Reason: "SYN-ACK Received", Service: svc, Findings: findings}
+	}
+	rep := a.Analyze([]scan.TargetResult{
+		at("10.0.0.5", 11434, "ollama", "no authentication: anyone can use its 2 model(s)"),
+		at("10.0.0.6", 8000, "mcp", "no authentication: anyone can call its 4 tool(s)"),
+		at("10.0.0.7", 11434, "ollama"),
+	}, Options{Vantage: Internal, Lang: "fr"})
+	get := func(host string) Finding {
+		for _, f := range rep.Findings {
+			if f.Host == host {
+				return f
+			}
+		}
+		t.Fatalf("no finding for %s", host)
+		return Finding{}
+	}
+	if f := get("10.0.0.5"); f.Verdict != Review || f.Severity != "medium" || !strings.Contains(f.Title, "répond à n'importe qui") || f.Fix == "" {
+		t.Errorf("an open Ollama: %+v", f)
+	}
+	if f := get("10.0.0.6"); f.Verdict != Review || f.Severity != "high" {
+		t.Errorf("an open MCP server acts with the server's rights: %+v", f)
+	}
+	if f := get("10.0.0.7"); f.Verdict != OK {
+		t.Errorf("without proof that it is open, Ollama inside the network is expected: %+v", f)
+	}
+}
+
+func TestScanStoryGroupsHostsThatAnsweredAlike(t *testing.T) {
+	var results []scan.TargetResult
+	for _, ip := range []string{"10.0.0.12", "10.0.0.100", "10.0.0.11"} {
+		results = append(results,
+			scan.TargetResult{IP: ip, Port: 22, State: "OPEN"},
+			scan.TargetResult{IP: ip, Port: 23, State: "CLOSED"})
+	}
+	story := scanStory(results, "en")
+	if len(story) != 2 || !strings.HasPrefix(story[0], "10.0.0.11, 10.0.0.12, 10.0.0.100: ") || story[1] != tr("en", "story-no-firewall") {
+		t.Fatalf("story: %q", story)
+	}
+	// One host: as before, its line, then what it means.
+	story = scanStory(results[:2], "en")
+	if len(story) != 2 || !strings.HasPrefix(story[0], "10.0.0.12: ") || story[1] != tr("en", "story-no-firewall") {
+		t.Fatalf("one host: %q", story)
+	}
+}
+
+func TestVulnsWithoutSeriousOnesAreCounted(t *testing.T) {
+	a := analyzer(t)
+	r := open(80, "nginx", "nginx/1.31.6")
+	r.Vulnerabilities = []vuln.Vulnerability{{ID: "CVE-2026-1", CVSS: 5.3}, {ID: "CVE-2026-2", CVSS: 4.8}}
+	f := find(t, a.Analyze([]scan.TargetResult{r}, Options{Lang: "fr"}), 80)
+	if !contains(f.Evidence, tr("fr", "ev-vulns-count", 2)) {
+		t.Fatalf("evidence: %q", f.Evidence)
+	}
+}

@@ -2,6 +2,8 @@ package ai
 
 import (
 	"fmt"
+	"net/netip"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -82,40 +84,81 @@ func countPorts(results []scan.TargetResult) (map[string]*portCounts, []string) 
 }
 
 // scanStory tells, host by host, what answered and what filters the
-// machine, from the scan's own results.
+// machine, from the scan's own results. Hosts that answered alike share a
+// line, and an explanation is given once for all the hosts it fits.
 func scanStory(results []scan.TargetResult, lang string) []string {
 	counts, order := countPorts(results)
-	var story []string
+	type line struct {
+		hosts []string
+		text  string
+	}
+	var counted, notes []*line
+	add := func(list *[]*line, h, text string) {
+		for _, l := range *list {
+			if l.text == text {
+				l.hosts = append(l.hosts, h)
+				return
+			}
+		}
+		*list = append(*list, &line{hosts: []string{h}, text: text})
+	}
 	for _, h := range order {
 		c := counts[h]
-		story = append(story, h+tr(lang, "colon")+countLine(lang, c)+".")
+		add(&counted, h, countLine(lang, c)+".")
+		note := func(text string) { add(&notes, h, text) }
 		switch {
 		case c.open+c.closed+c.rejected == 0:
 			// Nothing answered: the alert says what that means.
 		case c.rejected > 0:
-			story = append(story, tr(lang, "story-reject", joinPorts(c.rejectedPorts)))
+			note(tr(lang, "story-reject", joinPorts(c.rejectedPorts)))
 		case c.closed > 0 && c.dropped == 0:
-			story = append(story, tr(lang, "story-no-firewall"))
+			note(tr(lang, "story-no-firewall"))
 		case c.closed > 0:
 			// A provider that blocks outgoing mail answers port 25 itself.
 			closed := c.closedPorts
 			if hasPort(closed, 25) {
-				story = append(story, tr(lang, "story-smtp-isp"))
+				note(tr(lang, "story-smtp-isp"))
 				closed = withoutPort(closed, 25)
 			}
 			if len(closed) > 0 {
-				story = append(story, tr(lang, "story-partial", joinPorts(closed)))
+				note(tr(lang, "story-partial", joinPorts(closed)))
 			}
 		case c.open > 0 && c.dropped > 0:
-			story = append(story, tr(lang, "story-whitelist"))
+			note(tr(lang, "story-whitelist"))
 		}
 		// Open ports answering close to the timeout: the ports that did not
 		// answer in time may only be slow.
 		if timeout := median(c.droppedMs); len(c.droppedMs) >= 2 && timeout > 0 && c.open > 0 && c.maxOpenMs > 0.6*timeout {
-			story = append(story, tr(lang, "story-slow", fmt.Sprintf("%.0f", c.maxOpenMs), fmt.Sprintf("%.0f", timeout)))
+			note(tr(lang, "story-slow", fmt.Sprintf("%.0f", c.maxOpenMs), fmt.Sprintf("%.0f", timeout)))
+		}
+	}
+	var story []string
+	for _, l := range counted {
+		story = append(story, hostList(lang, l.hosts)+tr(lang, "colon")+l.text)
+	}
+	for _, l := range notes {
+		if len(l.hosts) == len(order) {
+			story = append(story, l.text)
+		} else {
+			story = append(story, hostList(lang, l.hosts)+tr(lang, "colon")+l.text)
 		}
 	}
 	return story
+}
+
+// hostList names hosts in address order, the first few of them when there
+// are many.
+func hostList(lang string, hosts []string) string {
+	hosts = append([]string(nil), hosts...)
+	sort.SliceStable(hosts, func(i, j int) bool {
+		a, errA := netip.ParseAddr(hosts[i])
+		b, errB := netip.ParseAddr(hosts[j])
+		if errA != nil || errB != nil {
+			return hosts[i] < hosts[j]
+		}
+		return a.Less(b)
+	})
+	return capList(lang, hosts, 6)
 }
 
 func withoutPort(ports []int, p int) []int {
@@ -190,6 +233,10 @@ func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, 
 		}
 	}
 	var story, alerts []string
+	// The hosts that still answer after the scan, told in one line where
+	// the first of them would be.
+	var stillOpen []string
+	stillOpenAt := 0
 	blocked := map[string]bool{}
 	blind := map[string]bool{}
 	for _, h := range blindHosts(results) {
@@ -247,7 +294,10 @@ func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, 
 				continue
 			}
 		} else {
-			story = append(story, tr(lang, "diag-still-open", h))
+			if stillOpen == nil {
+				stillOpenAt = len(story)
+			}
+			stillOpen = append(stillOpen, h)
 		}
 
 		// How long do the silent services take to speak?
@@ -308,6 +358,9 @@ func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, 
 				story = append(story, tr(lang, "diag-banner-none", p, seconds(lang, diagBannerWait), a.speaksFirst(p), a.speaksFirst(p)))
 			}
 		}
+	}
+	if len(stillOpen) > 0 {
+		story = slices.Insert(story, stillOpenAt, tr(lang, "diag-still-open", hostList(lang, stillOpen)))
 	}
 	return results, story, alerts, blocked
 }
