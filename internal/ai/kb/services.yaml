@@ -1387,7 +1387,8 @@ services:
     name: TeamSpeak 3 server
     name_fr: Serveur TeamSpeak 3
     category: game
-    ports: [9987, 30033]
+    ports: [30033]
+    udp: [9987]
     exposure: public
     risk: info
     what:
