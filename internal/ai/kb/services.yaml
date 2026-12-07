@@ -1383,6 +1383,33 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: teamspeak
+    name: TeamSpeak 3 server
+    name_fr: Serveur TeamSpeak 3
+    category: game
+    ports: [9987, 30033]
+    exposure: public
+    risk: info
+    what:
+      en: TeamSpeak 3 voice chat server, with its file transfer port.
+      fr: Serveur de discussion vocale TeamSpeak 3, avec son port de transfert de fichiers.
+    why:
+      en: Meant to be public so players can join; keep the server software up to date and set a server password if the group is private.
+      fr: Fait pour être public afin que les joueurs puissent se connecter ; gardez le logiciel du serveur à jour et mettez un mot de passe si le groupe est privé.
+  - id: teamspeak-query
+    name: TeamSpeak ServerQuery
+    name_fr: ServerQuery de TeamSpeak
+    category: game
+    ports: [10011, 10022]
+    exposure: private
+    risk: high
+    what:
+      en: Remote administration interface of a TeamSpeak 3 server.
+      fr: Interface d'administration à distance d'un serveur TeamSpeak 3.
+    why:
+      en: ServerQuery can create, edit and delete channels and ban users, so only the admin should reach it.
+      fr: ServerQuery permet de créer, modifier et supprimer des salons et de bannir des utilisateurs ; seul l'administrateur doit pouvoir y accéder.
+    banners: [TS3]
   - id: plex
     name: Plex Media Server
     name_fr: Serveur multimédia Plex
