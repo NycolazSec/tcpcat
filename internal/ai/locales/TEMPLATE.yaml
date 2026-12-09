@@ -79,12 +79,18 @@ messages:
   # en: only accepts key-based logins: nothing to guess
   # fr: n'accepte que les clés : rien à deviner
   chk-ssh-keys: ""
+  # en: offers no post-quantum key exchange: OpenSSH 10.1 and later warn at every connection
+  # fr: ne propose aucun échange de clés post-quantique : OpenSSH 10.1 et plus avertit à chaque connexion
+  chk-ssh-no-pq: ""
   # en: accepts logins with no authentication at all
   # fr: accepte les connexions sans aucune authentification
   chk-ssh-none: ""
   # en: accepts password logins (%s): bots can try to guess them
   # fr: accepte la connexion par mot de passe (%s) : des robots peuvent essayer de les deviner
   chk-ssh-password: ""
+  # en: offers a post-quantum key exchange (%s)
+  # fr: propose un échange de clés post-quantique (%s)
+  chk-ssh-pq: ""
   # en: still offers weak algorithms: %s
   # fr: propose encore des algorithmes faibles : %s
   chk-ssh-weak: ""
@@ -289,6 +295,18 @@ messages:
   # en: Wings checks SFTP passwords against the panel, so players need them: keep them, but require strong passwords and two-factor authentication on the panel, or move players to SSH keys (Pterodactyl 1.11 and later).
   # fr: Wings vérifie les mots de passe SFTP auprès du panneau, les joueurs en ont donc besoin : gardez-les, mais exigez des mots de passe solides et la double authentification sur le panneau, ou faites passer les joueurs aux clés SSH (Pterodactyl 1.11 et plus).
   fix-ssh-password-wings: ""
+  # en: Rebuild the server with Go 1.24 or later and a recent golang.org/x/crypto: its SSH server then offers mlkem768x25519-sha256 by default, unless ServerConfig.KeyExchanges leaves it out.
+  # fr: Recompilez le serveur avec Go 1.24 ou plus et un golang.org/x/crypto récent : son serveur SSH propose alors mlkem768x25519-sha256 par défaut, sauf si ServerConfig.KeyExchanges l'exclut.
+  fix-ssh-pq-go: ""
+  # en: This OpenSSH offers one by default, so a KexAlgorithms setting took it out (sudo sshd -T | grep kexalgorithms shows the active list). Add mlkem768x25519-sha256 (OpenSSH 9.9 and later) or sntrup761x25519-sha512@openssh.com to the KexAlgorithms line that sets it, in sshd_config or a file it includes, then run systemctl reload ssh.
+  # fr: Cet OpenSSH en propose un par défaut : un réglage KexAlgorithms l'a donc retiré (sudo sshd -T | grep kexalgorithms affiche la liste active). Ajoutez mlkem768x25519-sha256 (OpenSSH 9.9 et plus) ou sntrup761x25519-sha512@openssh.com à la ligne KexAlgorithms qui la définit, dans sshd_config ou un fichier qu'il inclut, puis lancez systemctl reload ssh.
+  fix-ssh-pq-kex: ""
+  # en: Upgrade this SSH server to a release that offers mlkem768x25519-sha256 or sntrup761x25519-sha512.
+  # fr: Mettez ce serveur SSH à jour vers une version qui propose mlkem768x25519-sha256 ou sntrup761x25519-sha512.
+  fix-ssh-pq-other: ""
+  # en: Upgrade OpenSSH: 8.9 and later offer a post-quantum key exchange by default (sntrup761x25519-sha512, and mlkem768x25519-sha256 from 9.9).
+  # fr: Mettez OpenSSH à jour : les versions 8.9 et plus proposent un échange de clés post-quantique par défaut (sntrup761x25519-sha512, et mlkem768x25519-sha256 à partir de 9.9).
+  fix-ssh-pq-upgrade: ""
   # en: Remove them from the server's algorithm lists (with Go's x/crypto/ssh: ServerConfig.KeyExchanges and ServerConfig.MACs).
   # fr: Retirez-les des listes d'algorithmes du serveur (avec x/crypto/ssh en Go : ServerConfig.KeyExchanges et ServerConfig.MACs).
   fix-ssh-weak-go: ""
@@ -340,6 +358,15 @@ messages:
   # en: only the expected services of %s are public
   # fr: seuls les services prévus de %s sont publics
   pol-rule: ""
+  # en: Not yet: %s
+  # fr: Pas encore : %s
+  pq-missing: ""
+  # en: OpenSSH 10.1 and later warn at every connection to an SSH server that offers none.
+  # fr: OpenSSH 10.1 et plus avertit à chaque connexion à un serveur SSH qui n'en propose pas.
+  pq-ssh-note: ""
+  # en: Post-quantum key exchange offered: %s
+  # fr: Échange de clés post-quantique proposé : %s
+  pq-summary: ""
   # en: a machine exposing %d services
   # fr: une machine qui expose %d services
   prof-generic: ""

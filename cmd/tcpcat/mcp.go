@@ -172,6 +172,8 @@ func (t *mcpTools) server() *mcp.Server {
 		Title: "Check what a host exposes",
 		Description: "Scans a host (TCP connect scan with service detection) and says, port by port, what answers, " +
 			"whether it should be reachable, why, and how to fix it, with the evidence behind each verdict. " +
+			"It also says which SSH and TLS services offer a post-quantum key exchange (post_quantum), the check " +
+			"behind OpenSSH's \"not using a post-quantum key exchange algorithm\" warning. " +
 			fmt.Sprintf("At most %d addresses and %d ports a call; the 100 most useful ports when none are given. ", mcpMaxHosts, mcpMaxPorts) +
 			scope,
 		Annotations: scanning,

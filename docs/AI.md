@@ -57,7 +57,9 @@ tcpcat ai explain scan.json --deep           # or analyse a saved scan in depth
      guess passwords. It also lists the weak algorithms and gives the exact
      `sshd_config` lines to remove them. Pterodactyl's SFTP is the exception:
      players log in there with their panel password by design, so the advice
-     changes.
+     changes. It says whether the server offers a post-quantum key exchange,
+     and if not, why: an OpenSSH older than 8.9 needs an upgrade, a newer one
+     had it removed by a `KexAlgorithms` line.
    - The kubelet and the Kubernetes API: does it answer anonymous requests?
    - The Docker API, Elasticsearch and Redis: does it answer without
      authentication?
@@ -72,7 +74,7 @@ tcpcat ai explain scan.json --deep           # or analyse a saved scan in depth
    example: "a web server, under Kubernetes (k3s), behind the Traefik reverse
    proxy, on Debian 12".
 3. **It says what is fine**, for example that none of the sensitive ports it
-   tested is reachable, or that TLS 1.3 is used with a post-quantum key
+   tested is reachable, or that SSH and TLS 1.3 offer a post-quantum key
    exchange.
 4. **It ends with a plan**, ordered by severity, with the exact command or
    setting for each step. The plan also covers patterns across ports, such

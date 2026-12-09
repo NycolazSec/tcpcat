@@ -32,6 +32,7 @@ func TestLocalNote(t *testing.T) {
 	for in, want := range map[string]string{
 		"weak MAC offered: hmac-sha1, hmac-sha1-96":                           "MAC faible proposé : hmac-sha1, hmac-sha1-96",
 		"self-signed certificate":                                             "certificat auto-signé",
+		"no post-quantum key exchange offered":                                "aucun échange de clés post-quantique proposé",
 		"certificate expires in 12 day(s)":                                    "le certificat expire dans 12 jour(s)",
 		"TLS 1.0 is deprecated/insecure":                                      "TLS 1.0 est obsolète et non sûr",
 		"also accepts a downgrade to TLS 1.1 (legacy protocol still enabled)": "accepte aussi un retour à TLS 1.1 (ancien protocole encore activé)",
@@ -48,7 +49,7 @@ func TestLocalNote(t *testing.T) {
 func TestFrenchFindingsAreFrench(t *testing.T) {
 	a := analyzer(t)
 	r := open(22, "openssh", "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5")
-	r.SSHPosture = &service.SSHPostureInfo{Warnings: []string{"weak key exchange offered: diffie-hellman-group14-sha1"}}
+	r.SSHPosture = &service.SSHPostureInfo{Warnings: []string{"weak key exchange offered: diffie-hellman-group14-sha1", "no post-quantum key exchange offered"}}
 	tls := open(443, "https", "nginx")
 	tls.TLS = &service.TLSInfo{Version: "TLS 1.3", Warnings: []string{"self-signed certificate"}}
 	rep := a.Analyze([]scan.TargetResult{r, tls}, Options{Lang: "fr", Vantage: Internet})

@@ -15,6 +15,15 @@ Full diffs for every release are available via GitHub's
   `"raw"`, `"udp"`, or `"connect"`) in its metadata so reports show which
   scan engine produced them, including when `--ebpf` falls back to raw
   sockets or UDP dial (`"udp"`) (#69).
+- `-sV` says whether an SSH server offers a post-quantum key exchange
+  (`mlkem768x25519-sha256` or `sntrup761x25519-sha512`, in `ssh_posture` as
+  `pqc_kex` and `pqc_ready`), and flags a server that offers neither: OpenSSH
+  10.1 and later warn at every connection to it. A line after service
+  detection counts the SSH and TLS services that offer one and names the
+  others. tcpcat's AI and the MCP `scan` tool report the same count
+  (`post_quantum`), and `--ai-deep` says how to fix it for OpenSSH (upgrade
+  before 8.9, or put back what a `KexAlgorithms` line removed), Go's
+  x/crypto/ssh and other servers.
 
 ## [1.12.1] - 2026-12-06
 

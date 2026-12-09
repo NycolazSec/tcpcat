@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/NycolazSec/tcpcat/config"
+	"github.com/NycolazSec/tcpcat/internal/ai"
 	"github.com/NycolazSec/tcpcat/internal/compare"
 	"github.com/NycolazSec/tcpcat/internal/discovery"
 	"github.com/NycolazSec/tcpcat/internal/dualstack"
@@ -638,6 +639,9 @@ func main() {
 				}
 
 				if svc.SSHPosture != nil {
+					if kex, _ := svc.SSHPosture.PostQuantum(); kex != "" {
+						fmt.Printf("    %s[ssh] key exchange: %s offered (post-quantum ready)%s\n", config.Gray, kex, config.Reset)
+					}
 					for _, warning := range svc.SSHPosture.Warnings {
 						fmt.Printf("    %s[!] ssh: %s%s\n", config.Red, condenseList(warning, 56), config.Reset)
 					}
@@ -659,6 +663,17 @@ func main() {
 				}
 				fmt.Printf("%s[i] Certificate reused across %d hosts: %s%s\n",
 					config.Gray, len(group.Hosts), strings.Join(parts, ", "), config.Reset)
+			}
+		}
+
+		if pq := ai.CountPostQuantum(results, "en"); pq != nil {
+			fmt.Println(config.Bold + "────────────────────────────────────────────────────────────────────────────────" + config.Reset)
+			fmt.Printf("%s[i] %s%s\n", config.Gray, pq.Summary, config.Reset)
+			if line := pq.MissingLine("en"); line != "" {
+				fmt.Printf("%s[!] %s%s\n", config.Yellow, line, config.Reset)
+				if pq.Note != "" {
+					fmt.Printf("    %s%s%s\n", config.Gray, pq.Note, config.Reset)
+				}
 			}
 		}
 

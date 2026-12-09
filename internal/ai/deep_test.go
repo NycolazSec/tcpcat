@@ -287,3 +287,56 @@ func TestOpenRedisIsOneStep(t *testing.T) {
 		t.Fatalf("plan: %+v", rep.Plan)
 	}
 }
+
+// The post-quantum check follows what the server offers, and its fix
+// follows what the server is: OpenSSH has offered one by default since 8.9.
+func TestDeepSSHPostQuantum(t *testing.T) {
+	a := analyzer(t)
+	classical := []string{"curve25519-sha256", "ecdh-sha2-nistp256"}
+	for _, tc := range []struct {
+		name, banner string
+		kex          []string
+		ok           bool
+		fix          string // a phrase of the fix, when not ok
+	}{
+		{"OpenSSH 10", "SSH-2.0-OpenSSH_10.0p2 Debian-7", []string{"mlkem768x25519-sha256", "curve25519-sha256"}, true, ""},
+		{"OpenSSH 8.4", "SSH-2.0-OpenSSH_8.4p1 Debian-5+deb11u3", classical, false, "Upgrade OpenSSH: 8.9 and later"},
+		{"OpenSSH 8.9 with a KexAlgorithms line", "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.10", classical, false, "a KexAlgorithms setting took it out"},
+		{"OpenSSH 9.6 with a KexAlgorithms line", "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5", classical, false, "a KexAlgorithms setting took it out"},
+		{"Go x/crypto", "SSH-2.0-Go", classical, false, "Go 1.24 or later"},
+		{"another server", "SSH-2.0-dropbear_2020.81", classical, false, "Upgrade this SSH server"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := open(22, "ssh", tc.banner)
+			r.SSHPosture = &service.SSHPostureInfo{KexAlgorithms: tc.kex}
+			p := &fakeProber{ssh: map[int][]string{22: {"publickey"}}}
+			f := find(t, a.Deep([]scan.TargetResult{r}, Options{Lang: "en"}, p, nil).Report, 22)
+			if tc.ok {
+				if !hasCheck(f, CheckOK, "offers a post-quantum key exchange (mlkem768x25519-sha256)") || hasCheck(f, CheckIssue, "post-quantum") {
+					t.Errorf("checks: %+v", f.Checks)
+				}
+				return
+			}
+			var fix string
+			for _, c := range f.Checks {
+				if c.Kind == CheckIssue && strings.Contains(c.Text, "no post-quantum key exchange") {
+					fix = c.Fix
+				}
+			}
+			if !strings.Contains(fix, tc.fix) {
+				t.Errorf("fix %q, want it to say %q (checks %+v)", fix, tc.fix, f.Checks)
+			}
+			if f.Verdict == OK {
+				t.Errorf("a server OpenSSH warns about is still OK: %+v", f)
+			}
+		})
+	}
+
+	// Nothing read, nothing said.
+	r := open(22, "ssh", "SSH-2.0-OpenSSH_10.0")
+	r.SSHPosture = &service.SSHPostureInfo{}
+	f := find(t, a.Deep([]scan.TargetResult{r}, Options{Lang: "en"}, &fakeProber{}, nil).Report, 22)
+	if hasCheck(f, CheckOK, "post-quantum") || hasCheck(f, CheckIssue, "post-quantum") {
+		t.Errorf("no key exchange read, yet a post-quantum check: %+v", f.Checks)
+	}
+}

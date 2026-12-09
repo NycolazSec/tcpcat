@@ -95,6 +95,9 @@ type Report struct {
 	ToReview int       `json:"to_review"`
 	Fine     int       `json:"ok"`
 	Summary  string    `json:"summary"`
+	// PostQuantum says which SSH and TLS services offer a post-quantum key
+	// exchange; nil when the scan read none (no service detection).
+	PostQuantum *PostQuantum `json:"post_quantum,omitempty"`
 }
 
 // Analyzer holds the dictionary and model an analysis uses.
@@ -174,6 +177,7 @@ func (a *Analyzer) Analyze(results []scan.TargetResult, opt Options) Report {
 		}
 	}
 	rep.Summary = tr(opt.Lang, "summary", rep.ToFix, rep.ToReview, rep.Fine)
+	rep.PostQuantum = CountPostQuantum(results, opt.Lang)
 	return rep
 }
 

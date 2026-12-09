@@ -758,6 +758,16 @@ host keys, CBC/arcfour/3DES ciphers, and MD5/SHA-1/truncated/64-bit MACs, plus
 a legacy SSH protocol 1.x offer. It's a configuration audit — offering a weak
 algorithm is a finding to review, not proof a session will negotiate it.
 
+The same audit says whether the server offers a post-quantum key exchange
+(`pqc_kex`/`pqc_ready` in `ssh_posture`): `mlkem768x25519-sha256` or
+`sntrup761x25519-sha512`, which OpenSSH has offered by default since 8.9. A
+server that offers neither is flagged, because OpenSSH 10.1 and later warn
+that the connection "is not using a post-quantum key exchange algorithm"
+every time someone connects to it. After service detection, one line counts
+the SSH and TLS services that offer a post-quantum key exchange and names the
+others; tcpcat's AI report and the MCP `scan` tool carry the same count
+(`post_quantum`).
+
 `-sV` also actively identifies common IoT and out-of-band-management services
 that stay silent until spoken to: **MQTT** (TCP 1883; sends a CONNECT and reads
 the CONNACK, and flags a broker that accepts anonymous connections), **CoAP**

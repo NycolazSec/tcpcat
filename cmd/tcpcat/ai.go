@@ -473,6 +473,22 @@ func renderFindings(rep ai.Report, withChecks bool) {
 		color = config.Yellow
 	}
 	fmt.Printf("\n%s%s%s\n", color+config.Bold, rep.Summary, config.Reset)
+	printPostQuantum(rep.PostQuantum, l)
+}
+
+// printPostQuantum says which SSH and TLS services offer a post-quantum key
+// exchange, and names the ones that do not.
+func printPostQuantum(pq *ai.PostQuantum, lang string) {
+	if pq == nil {
+		return
+	}
+	printItem("", pq.Summary)
+	if line := pq.MissingLine(lang); line != "" {
+		printItem("  ", line)
+		if pq.Note != "" {
+			printItem("  ", config.Gray+pq.Note+config.Reset)
+		}
+	}
 }
 
 func printWrapped(label, text string) {

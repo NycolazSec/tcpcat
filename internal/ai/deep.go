@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -223,6 +225,13 @@ func (a *Analyzer) verify(f *Finding, r scan.TargetResult, vantage, lang string,
 				Text: tr(lang, "chk-ssh-weak", capList(lang, append(append(kex, macs...), ciphers...), 4)),
 				Fix:  fix, Lines: lines})
 		}
+		if kex, known := r.SSHPosture.PostQuantum(); known {
+			if kex != "" {
+				add(Check{Kind: CheckOK, Text: tr(lang, "chk-ssh-pq", kex)})
+			} else {
+				add(Check{Kind: CheckIssue, Severity: "low", Text: tr(lang, "chk-ssh-no-pq"), Fix: sshPQFix(lang, r.Banner)})
+			}
+		}
 
 	case f.Service.ID == "kubelet":
 		if code, _, _, err := p.HTTPGet(host, port, true, "/pods"); err == nil {
@@ -432,6 +441,31 @@ func sshWeakFix(lang string, openssh bool, kex, macs, ciphers []string) (string,
 		lines = append(lines, "Ciphers -"+strings.Join(ciphers, ","))
 	}
 	return tr(lang, "fix-ssh-weak-openssh"), lines
+}
+
+// opensshVersion reads the version out of an OpenSSH banner
+// ("SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5").
+var opensshVersion = regexp.MustCompile(`OpenSSH_(\d+)\.(\d+)`)
+
+// sshPQFix says how to make an SSH server offer a post-quantum key exchange.
+// OpenSSH has offered sntrup761x25519-sha512 by default since 8.9 (and
+// mlkem768x25519-sha256 since 9.9), so on 8.9 and later a KexAlgorithms
+// setting took it out, and before 8.9 an upgrade is the fix. Go's
+// x/crypto/ssh offers mlkem768x25519-sha256 by default when built with Go
+// 1.24 or later.
+func sshPQFix(lang, banner string) string {
+	if m := opensshVersion.FindStringSubmatch(banner); m != nil {
+		major, _ := strconv.Atoi(m[1])
+		minor, _ := strconv.Atoi(m[2])
+		if major > 8 || major == 8 && minor >= 9 {
+			return tr(lang, "fix-ssh-pq-kex")
+		}
+		return tr(lang, "fix-ssh-pq-upgrade")
+	}
+	if strings.HasPrefix(banner, "SSH-2.0-Go") {
+		return tr(lang, "fix-ssh-pq-go")
+	}
+	return tr(lang, "fix-ssh-pq-other")
 }
 
 // profile works out what the machine is from everything that answered.

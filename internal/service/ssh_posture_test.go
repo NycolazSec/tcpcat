@@ -81,7 +81,7 @@ func TestAnalyzeSSHPostureFlagsWeak(t *testing.T) {
 
 func TestAnalyzeSSHPostureStrongIsClean(t *testing.T) {
 	info := &SSHPostureInfo{
-		KexAlgorithms:     []string{"curve25519-sha256", "diffie-hellman-group-exchange-sha256"},
+		KexAlgorithms:     []string{"mlkem768x25519-sha256", "curve25519-sha256", "diffie-hellman-group-exchange-sha256"},
 		HostKeyAlgorithms: []string{"rsa-sha2-512", "ssh-ed25519", "ecdsa-sha2-nistp256"},
 		Ciphers:           []string{"chacha20-poly1305@openssh.com", "aes256-gcm@openssh.com"},
 		MACs:              []string{"hmac-sha2-256", "hmac-sha2-512-etm@openssh.com", "umac-128@openssh.com"},
@@ -89,6 +89,52 @@ func TestAnalyzeSSHPostureStrongIsClean(t *testing.T) {
 	analyzeSSHPosture(info)
 	if len(info.Warnings) != 0 {
 		t.Errorf("a strong config should raise no warnings, got %v", info.Warnings)
+	}
+}
+
+func TestAnalyzeSSHPosturePostQuantum(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		kex   []string
+		want  string // PQCKex
+		warns bool
+	}{
+		{"OpenSSH 10 default", []string{"mlkem768x25519-sha256", "sntrup761x25519-sha512", "curve25519-sha256"}, "mlkem768x25519-sha256", false},
+		{"OpenSSH 9.0 to 9.8", []string{"curve25519-sha256", "sntrup761x25519-sha512@openssh.com"}, "sntrup761x25519-sha512@openssh.com", false},
+		{"classical only", []string{"curve25519-sha256", "ecdh-sha2-nistp256"}, "", true},
+		{"a draft Kyber name is not one of the two", []string{"x25519-kyber-512r3-sha256-d00@amazon.com", "curve25519-sha256"}, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			info := &SSHPostureInfo{KexAlgorithms: tc.kex}
+			analyzeSSHPosture(info)
+			if info.PQCReady == nil {
+				t.Fatal("PQCReady is nil although the key exchanges were read")
+			}
+			if *info.PQCReady != (tc.want != "") || info.PQCKex != tc.want {
+				t.Errorf("PQCReady = %v, PQCKex = %q, want %q", *info.PQCReady, info.PQCKex, tc.want)
+			}
+			warned := strings.Contains(strings.Join(info.Warnings, "\n"), "no post-quantum key exchange offered")
+			if warned != tc.warns {
+				t.Errorf("post-quantum warning = %v, want %v (warnings %v)", warned, tc.warns, info.Warnings)
+			}
+		})
+	}
+}
+
+// When the KEXINIT never arrived, nothing is known about the key exchange:
+// no warning, and no pqc_ready in the JSON.
+func TestAnalyzeSSHPostureUnknownKexIsNotReported(t *testing.T) {
+	info := &SSHPostureInfo{ProtocolVersion: "2.0"}
+	analyzeSSHPosture(info)
+	if info.PQCReady != nil || len(info.Warnings) != 0 {
+		t.Errorf("PQCReady = %v, warnings %v; want nil and none", info.PQCReady, info.Warnings)
+	}
+	if _, known := info.PostQuantum(); known {
+		t.Error("PostQuantum says known with no key exchange read")
+	}
+	var none *SSHPostureInfo
+	if _, known := none.PostQuantum(); known {
+		t.Error("PostQuantum on a nil posture says known")
 	}
 }
 

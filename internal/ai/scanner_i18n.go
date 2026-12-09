@@ -85,6 +85,7 @@ var probeNotes = []struct {
 	{regexp.MustCompile(`^weak cipher offered: (.*)$`), "chiffrement faible proposé : $1"},
 	{regexp.MustCompile(`^weak host-key algorithm offered: (.*)$`), "algorithme de clé d'hôte faible proposé : $1"},
 	{regexp.MustCompile(`^legacy SSH protocol 1\.x offered \(insecure\)$`), "ancien protocole SSH 1.x proposé (non sûr)"},
+	{regexp.MustCompile(`^no post-quantum key exchange offered$`), "aucun échange de clés post-quantique proposé"},
 	{regexp.MustCompile(`^self-signed certificate$`), "certificat auto-signé"},
 	{regexp.MustCompile(`^certificate expires in (\d+) day\(s\)$`), "le certificat expire dans $1 jour(s)"},
 	{regexp.MustCompile(`^CRITICAL: certificate has expired$`), "CRITIQUE : le certificat a expiré"},

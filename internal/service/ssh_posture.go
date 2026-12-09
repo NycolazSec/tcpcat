@@ -22,7 +22,28 @@ type SSHPostureInfo struct {
 	HostKeyAlgorithms []string `json:"host_key_algorithms,omitempty"`
 	Ciphers           []string `json:"ciphers,omitempty"`
 	MACs              []string `json:"macs,omitempty"`
-	Warnings          []string `json:"warnings,omitempty"`
+	// PQCKex is the first post-quantum key exchange the server offers, empty
+	// when it offers none. PQCReady says whether it offers one, and is left
+	// out when the KEXINIT could not be read: unknown is not "none".
+	PQCKex   string   `json:"pqc_kex,omitempty"`
+	PQCReady *bool    `json:"pqc_ready,omitempty"`
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// PostQuantum returns the first post-quantum key exchange the server offers
+// ("" when it offers none), and whether its offer is known at all. It reads
+// KexAlgorithms rather than PQCReady, so it also works on a JSON report
+// written before PQCReady existed.
+func (i *SSHPostureInfo) PostQuantum() (kex string, known bool) {
+	if i == nil || len(i.KexAlgorithms) == 0 {
+		return "", false
+	}
+	for _, k := range i.KexAlgorithms {
+		if isPostQuantumKex(k) {
+			return k, true
+		}
+	}
+	return "", true
 }
 
 const (
@@ -163,6 +184,24 @@ func analyzeSSHPosture(info *SSHPostureInfo) {
 	if w := weakOf(info.MACs, weakSSHMAC); len(w) > 0 {
 		info.Warnings = append(info.Warnings, fmt.Sprintf("weak MAC offered: %s", strings.Join(w, ", ")))
 	}
+	if kex, known := info.PostQuantum(); known {
+		ready := kex != ""
+		info.PQCKex, info.PQCReady = kex, &ready
+		if !ready {
+			info.Warnings = append(info.Warnings, "no post-quantum key exchange offered")
+		}
+	}
+}
+
+// isPostQuantumKex reports whether name is one of the two hybrid
+// post-quantum key exchanges being standardised for SSH: mlkem768x25519-sha256
+// and sntrup761x25519-sha512 (also under its older @openssh.com name). A
+// server that offers neither makes OpenSSH 10.1 and later warn that the
+// connection "is not using a post-quantum key exchange algorithm"
+// (https://www.openssh.com/pq.html).
+func isPostQuantumKex(name string) bool {
+	n := base(name)
+	return n == "mlkem768x25519-sha256" || n == "sntrup761x25519-sha512"
 }
 
 func weakOf(names []string, isWeak func(string) bool) []string {
