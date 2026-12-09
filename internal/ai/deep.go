@@ -616,7 +616,7 @@ func (a *Analyzer) goodNews(rep Report, results []scan.TargetResult) []string {
 	for _, f := range rep.Findings {
 		for _, c := range f.Checks {
 			if c.Kind == CheckOK {
-				good = append(good, fmt.Sprintf("%d (%s) : %s", f.Port, f.Service.Name, c.Text))
+				good = append(good, tr(lang, "good-check", f.Port, f.Service.Name, c.Text))
 			}
 		}
 	}

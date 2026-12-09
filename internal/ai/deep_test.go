@@ -91,6 +91,9 @@ func TestDeepVerifiesHypotheses(t *testing.T) {
 		}
 	}
 	good := strings.Join(rep.Good, "\n")
+	if !strings.Contains(good, "22 (OpenSSH): only accepts key-based logins") {
+		t.Errorf("English good news, without French spacing before the colon:\n%s", good)
+	}
 	if strings.Contains(good, "sensitive ports tested") || !strings.Contains(good, "TLS 1.3") {
 		t.Errorf("the kubelet is open, so no \"sensitive ports closed\" good news:\n%s", good)
 	}

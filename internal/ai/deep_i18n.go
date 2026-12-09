@@ -79,6 +79,7 @@ func init() {
 		"prof-generic-one":   {"a machine exposing one service", "une machine qui expose un seul service"},
 		"prof-generic-named": {"a machine exposing one service: %s", "une machine qui n'expose qu'un service : %s"},
 
+		"good-check": {"%d (%s): %s", "%d (%s) : %s"},
 		"good-private-closed-one": {"the one sensitive port tested (a database, Docker, Kubernetes, an admin tool...) is not reachable",
 			"le seul port sensible testé (base de données, Docker, Kubernetes, outil d'administration…) n'est pas joignable"},
 		"good-private-closed": {"none of the %d sensitive ports tested (databases, Docker, Kubernetes, admin tools...) is reachable",

@@ -328,6 +328,9 @@ messages:
   # en: Update %s to a version where these flaws are fixed.
   # fr: Mettez à jour %s vers une version qui corrige ces failles.
   fix-update: ""
+  # en: %d (%s): %s
+  # fr: %d (%s) : %s
+  good-check: ""
   # en: none of the %d sensitive ports tested (databases, Docker, Kubernetes, admin tools...) is reachable
   # fr: aucun des %d ports sensibles testés (bases de données, Docker, Kubernetes, outils d'administration…) n'est joignable
   good-private-closed: ""

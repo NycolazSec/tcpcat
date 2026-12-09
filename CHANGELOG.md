@@ -25,6 +25,10 @@ Full diffs for every release are available via GitHub's
   before 8.9, or put back what a `KexAlgorithms` line removed), Go's
   x/crypto/ssh and other servers.
 
+### Fixed
+- In English, the good news of `--ai-deep` no longer puts a space before the
+  colon (`22 (OpenSSH) : only accepts key-based logins`), a French spacing.
+
 ## [1.12.1] - 2026-12-06
 
 ### Changed
