@@ -155,6 +155,7 @@ type Options struct {
 	AILang         string // --ai-lang: fr or en; empty follows $LANG
 	AIFrom         string // --ai-from: internet or internal; empty guesses from the addresses
 	AIDeep         bool   // --ai-deep: thorough analysis with read-only follow-up probes
+	AIVint         bool   // --ai-vint: with --ai, ask Vint about the ports the dictionary does not know (default true)
 	DualStack      bool
 	EvidenceOutput string
 	EvidenceKey    string
@@ -361,6 +362,7 @@ func DefineFlags(fs *flag.FlagSet, opts *Options) *bool {
 	fs.StringVar(&opts.AILang, "ai-lang", "", "Language of the AI's answers: en, fr or a translation in internal/ai/locales (default: from $LANG)")
 	fs.StringVar(&opts.AIFrom, "ai-from", "", "Where the scan runs from, for the AI: internet or internal (default: guessed)")
 	fs.BoolVar(&opts.AIDeep, "ai-deep", false, "Thorough AI analysis: verifies its hypotheses with read-only probes, profiles the machine, plans the fixes")
+	fs.BoolVar(&opts.AIVint, "ai-vint", true, "With --ai: ask Vint, tcpcat's assistant, about the ports the dictionary does not know, when it is installed (--ai-vint=false: never)")
 	fs.BoolVar(&opts.DualStack, "dual-stack", false, "Also scan the IPv6 address published (DNS AAAA) for each IPv4 target and report ports open on IPv6 only")
 	fs.BoolVar(&opts.SmartBypass, "smart-bypass", false, "Enable advanced monitoring validation on filtered ports")
 	fs.BoolVar(&opts.SmartBypass, "spoof-agent", false, "Alias for --smart-bypass")
@@ -909,6 +911,7 @@ func shortHelp() {
 	opt("--exploit-intel", "Rank CVEs by real-world exploitation (CISA KEV + EPSS)")
 	opt("--ai", "tcpcat's AI: what to fix, why and how (--ai-lang en|fr|…)")
 	opt("--ai-deep", "The AI takes its time: verifies, profiles the machine, plans the fixes")
+	opt("--ai-vint=false", "Don't ask Vint (tcpcat vint) about the ports the dictionary does not know")
 	opt("--profile ai", "The self-hosted AI stack: Ollama, vLLM, vector databases, MCP")
 	opt("-Pn", "Skip host discovery: treat every host as up")
 	opt("--rate <pps>", "Max packets per second (default 1000)")

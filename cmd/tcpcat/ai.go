@@ -182,6 +182,7 @@ func runAIExplain(args []string) int {
 	f.jsonOut = f.fs.String("j", "", "Also write the findings as JSON")
 	f.polOut = f.fs.String("policy", "", "Also write the draft exposure policy")
 	deep := f.fs.Bool("deep", false, "Verify each hypothesis with read-only follow-up probes (contacts the scanned hosts)")
+	vint := f.fs.Bool("vint", true, "Ask Vint, tcpcat's assistant, about the ports the dictionary does not know, when it is installed")
 	a, results, opt, code := loadScan(f, args)
 	if code != exitOK {
 		return code
@@ -195,6 +196,9 @@ func runAIExplain(args []string) int {
 		rep = a.Analyze(results, opt)
 		out = rep
 		renderAIReport(rep)
+	}
+	if *vint {
+		printVint(rep.Findings, opt.Lang)
 	}
 	if *f.jsonOut != "" {
 		data, _ := json.MarshalIndent(out, "", "  ")
@@ -570,7 +574,7 @@ func msg(lang, en, fr string) string {
 
 // printAIAfterScan is the --ai flag: the same analysis, on the results the
 // scan just produced.
-func printAIAfterScan(results []scan.TargetResult, lang, from string, deep bool) {
+func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint bool) {
 	if lang == "" {
 		lang = defaultLang()
 	}
@@ -580,7 +584,10 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep bool)
 			fmt.Printf("%s[!] AI: %v%s\n", config.Red, err, config.Reset)
 			return
 		}
-		runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
+		d := runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
+		if vint {
+			printVint(d.Findings, lang)
+		}
 		return
 	}
 	sp := startSpinner(lang, thinkingVerbs)
@@ -593,6 +600,9 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep bool)
 	rep := a.Analyze(results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
 	sp.Stop()
 	renderAIReport(rep)
+	if vint {
+		printVint(rep.Findings, lang)
+	}
 }
 
 // behindNAT reports whether this scan reached its targets through a router

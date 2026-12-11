@@ -938,7 +938,7 @@ func main() {
 		if hidden := engine.HiddenByOnlyOpen(); len(hidden) > 0 {
 			aiResults = append(append([]scan.TargetResult(nil), results...), hidden...)
 		}
-		printAIAfterScan(aiResults, opts.AILang, opts.AIFrom, opts.AIDeep)
+		printAIAfterScan(aiResults, opts.AILang, opts.AIFrom, opts.AIDeep, opts.AIVint)
 	}
 	if opts.JsonOutput != "" {
 		err := output.ExportJSON(opts.JsonOutput, opts.Target, scan.EngineName(opts), results, duration, reusedCerts, severitySummary)

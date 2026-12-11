@@ -490,6 +490,8 @@ messages:
 phrases:
   # fr: %d classes, %s poids, poids du port %s, température %s
   "%d classes, %s weights, port weight %s, temperature %s": ""
+  # fr: %d de ses %d essais sont d'accord
+  "%d of its %d tries agree": ""
   # fr: %d s
   "%ds": ""
   # fr: %s services, %s ports connus
@@ -500,6 +502,10 @@ phrases:
   "--from must be internet or internal.": ""
   # fr: Un brouillon de politique d'exposition demande un scan lancé depuis Internet (--from internet).
   "A draft exposure policy needs a scan run from the internet (--from internet).": ""
+  # fr: Un petit modèle de langage : vérifiez ce qu'il dit avant d'agir.
+  "A small language model: check what it says before acting on it.": ""
+  # fr: Question à Vint
+  "Asking Vint": ""
   # fr: Par type de service :
   "By kind of service:": ""
   # fr: Recoupement
@@ -542,6 +548,12 @@ phrases:
   "Unknown ai command": ""
   # fr: Vérification
   "Verifying": ""
+  # fr: Vint ne connaît pas assez ce port pour en dire quelque chose.
+  "Vint does not know this port well enough to say.": ""
+  # fr: Vint compare ses essais
+  "Vint is comparing its tries": ""
+  # fr: Vint, l'assistant de tcpcat, sur les ports que le dictionnaire ne connaît pas
+  "Vint, tcpcat's assistant, on the ports the dictionary does not know": ""
   # fr: Attente des réponses
   "Waiting for answers": ""
   # fr: Pesée des risques
@@ -584,6 +596,8 @@ phrases:
   "meant to be public": ""
   # fr: moyen
   "medium": ""
+  # fr: pas de réponse.
+  "no answer.": ""
   # fr: ports
   "ports": ""
   # fr: produit
@@ -612,6 +626,8 @@ phrases:
   "tcpcat AI": ""
   # fr: IA de tcpcat : analyse approfondie
   "tcpcat AI: thorough analysis": ""
+  # fr: peu sûr : seuls %d de ses %d essais sont d'accord
+  "unsure: only %d of its %d tries agree": ""
   # fr: port inhabituel
   "unusual port": ""
   # fr: bannière complète
