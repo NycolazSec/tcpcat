@@ -22,6 +22,7 @@ import (
 
 	"github.com/NycolazSec/tcpcat/internal/ai/kb"
 	"github.com/NycolazSec/tcpcat/internal/ai/model"
+	"github.com/NycolazSec/tcpcat/internal/ai/recog"
 	"github.com/NycolazSec/tcpcat/internal/scan"
 	"github.com/NycolazSec/tcpcat/internal/service"
 	"github.com/NycolazSec/tcpcat/internal/vuln"
@@ -74,12 +75,16 @@ func (o Options) path() string {
 type Identification struct {
 	ID           string   `json:"id,omitempty"` // dictionary ID, empty when unknown
 	Name         string   `json:"name"`
-	Source       string   `json:"source"` // "probe", "model", "port" or "none"
+	Source       string   `json:"source"` // "probe", "recog", "model", "port" or "none"
 	Confidence   float64  `json:"confidence"`
 	Alternatives []string `json:"alternatives,omitempty"`
 	Note         string   `json:"note,omitempty"` // e.g. the detector named it differently
-	noteByModel  bool     // Note is the banner model's reading, not the detector's
-	Refined      string   `json:"refined,omitempty"` // the protocol-level answer the port narrowed down
+	// Software and OS are what a Recog fingerprint names in the banner:
+	// "OpenSSH 8.9p1", "Ubuntu Linux 22.04".
+	Software    string `json:"software,omitempty"`
+	OS          string `json:"os,omitempty"`
+	noteByModel bool   // Note is the banner model's reading, not the detector's
+	Refined     string `json:"refined,omitempty"` // the protocol-level answer the port narrowed down
 }
 
 // Finding is one open port, judged.
@@ -320,7 +325,7 @@ func verdictRank(v string) int {
 // first (it spoke the protocol), then the model reading the banner, then the
 // dictionary's port conventions.
 func (a *Analyzer) Identify(r scan.TargetResult, lang string) Identification {
-	id := a.identify(r)
+	id := a.withRecog(a.identify(r), r)
 	if s := a.Dict.Get(id.ID); s != nil {
 		id = a.refineByPort(id, s, r.Port)
 		id.Name = a.Dict.Get(id.ID).DisplayName(lang)
@@ -331,6 +336,58 @@ func (a *Analyzer) Identify(r scan.TargetResult, lang string) Identification {
 		}
 	}
 	return id
+}
+
+// withRecog reads the banner with Recog's fingerprints, which are exact
+// where they apply and name the product, its version and often the system.
+// A probe that spoke the protocol keeps its answer, made more precise when
+// the fingerprint's product has its own dictionary entry (OpenSSH rather
+// than SSH). A port number or the model's reading gives way to the
+// fingerprint: a pattern that matches says exactly what the banner is.
+func (a *Analyzer) withRecog(id Identification, r scan.TargetResult) Identification {
+	family := ""
+	if s := a.Dict.Get(id.ID); s != nil {
+		family = s.Protocol()
+		if family == "https" || s.SpeaksHTTP() {
+			family = "http" // Recog reads the Server header of both
+		}
+	}
+	m, ok := recog.Identify(r.Banner, family)
+	if !ok {
+		return id
+	}
+	id.Software, id.OS = m.Software(), m.OS
+	entry := a.Dict.Get(m.Protocol)
+	for _, name := range []string{m.Product, firstWord(m.Product)} {
+		if s := a.Dict.ByName(name); name != "" && s != nil && (s.Protocol() == m.Protocol || m.Protocol == "http" && s.SpeaksHTTP()) {
+			entry = s
+			break
+		}
+	}
+	if entry == nil {
+		return id
+	}
+	if id.Source == "probe" {
+		if cur := a.Dict.Get(id.ID); cur != nil && cur.ID == cur.Protocol() && entry.Protocol() == cur.Protocol() {
+			id.ID, id.Name = entry.ID, entry.Name
+		}
+		return id
+	}
+	out := Identification{ID: entry.ID, Name: entry.Name, Source: "recog", Confidence: 0.98, Software: id.Software, OS: id.OS}
+	// The detector's own name, when it says something else, stays visible.
+	if detected := strings.ToLower(strings.TrimSpace(r.Service)); detected != "" && detected != "unknown" {
+		if s := a.Dict.ByName(detected); s == nil || s.Protocol() != entry.Protocol() {
+			out.Note = detected
+		}
+	}
+	return out
+}
+
+func firstWord(s string) string {
+	if f := strings.Fields(s); len(f) > 0 {
+		return f[0]
+	}
+	return ""
 }
 
 // refineByPort narrows a protocol-level answer ("SSH", "HTTP") with the
@@ -491,10 +548,18 @@ func (a *Analyzer) judge(r scan.TargetResult, opt Options) Finding {
 			probed = p.DisplayName(lang)
 		}
 		f.Evidence = append(f.Evidence, tr(lang, "ev-probe", probed))
+	case "recog":
+		f.Evidence = append(f.Evidence, tr(lang, "ev-recog", id.Software))
 	case "model":
 		f.Evidence = append(f.Evidence, tr(lang, "ev-model", id.Name, int(100*id.Confidence)))
 	case "port":
 		f.Evidence = append(f.Evidence, tr(lang, "ev-port", r.Port, id.Name))
+	}
+	if id.Software != "" && id.Source != "recog" {
+		f.Evidence = append(f.Evidence, tr(lang, "ev-recog", id.Software))
+	}
+	if id.OS != "" {
+		f.Evidence = append(f.Evidence, tr(lang, "ev-recog-os", id.OS))
 	}
 	if id.Refined != "" {
 		f.Evidence = append(f.Evidence, tr(lang, "ev-refined", r.Port, id.Name))

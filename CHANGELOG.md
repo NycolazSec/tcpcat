@@ -10,6 +10,14 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Added
+- The AI matches banners against Recog's fingerprints too: 1,045 of its
+  patterns that name a product or a system, derived from the same pinned
+  Recog files as the banner model. A matching fingerprint comes before the
+  model and the port; findings show the product, often its version, and the
+  system, and `tcpcat ai identify` prints the fingerprint. The banner model
+  and its evaluation are unchanged.
+
 ### Changed
 - `--ai`, `--ai-deep` and `tcpcat ai explain` give one report: Vint's answer
   is shown under the port it is about, on a line marked `vint`, instead of in

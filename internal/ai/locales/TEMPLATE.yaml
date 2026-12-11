@@ -253,6 +253,12 @@ messages:
   # en: a protocol probe identified %s
   # fr: une sonde de protocole a identifié %s
   ev-probe: ""
+  # en: Rapid7 Recog's fingerprints name it: %s
+  # fr: les empreintes Recog de Rapid7 l'identifient : %s
+  ev-recog: ""
+  # en: the banner gives the system: %s (Recog)
+  # fr: la bannière indique le système : %s (Recog)
+  ev-recog-os: ""
   # en: port %d is where %s usually runs
   # fr: le port %d est celui qu'utilise habituellement %s
   ev-refined: ""
@@ -513,6 +519,8 @@ phrases:
   "%s services, %s known ports": ""
   # fr: le %s, à partir de %s bannières : %s, dont %s générées à partir de ses motifs ; %s exemples sous %d conditions réseau
   "%s, from %s banners: %s, %s of them generated from its patterns; %s examples under %d network conditions": ""
+  # fr: %s, sur %s
+  "%s, on %s": ""
   # fr: --from doit valoir internet ou internal.
   "--from must be internet or internal.": ""
   # fr: Un brouillon de politique d'exposition demande un scan lancé depuis Internet (--from internet).
@@ -551,6 +559,8 @@ phrases:
   "Port by port": ""
   # fr: Lecture des preuves
   "Reading the evidence": ""
+  # fr: Empreinte Recog :
+  "Recog fingerprint:": ""
   # fr: TCPCAT_VINT=%s n'est pas un programme : Vint n'a pas été interrogé sur les ports que le dictionnaire ne connaît pas.
   "TCPCAT_VINT=%s is not a program: Vint was not asked about the ports the dictionary does not know.": ""
   # fr: Test des hypothèses

@@ -303,6 +303,13 @@ func runAIIdentify(args []string) int {
 			}
 		}
 	}
+	if id.Software != "" {
+		line := id.Software
+		if id.OS != "" {
+			line = fmt.Sprintf(msg(*lang, "%s, on %s", "%s, sur %s"), id.Software, id.OS)
+		}
+		fmt.Printf("%s%s%s  %s\n", config.Bold, msg(*lang, "Recog fingerprint:", "Empreinte Recog :"), config.Reset, line)
+	}
 	s := a.Dict.Get(id.ID)
 	if s == nil {
 		switch {
