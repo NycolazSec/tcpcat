@@ -107,7 +107,9 @@ func TestPrintVintAsksAboutUnknownPorts(t *testing.T) {
 
 func TestPrintVintSilentWhenNothingToAsk(t *testing.T) {
 	args := fakeVint(t, "")
-	out := stdoutOf(t, func() { printVint([]ai.Finding{{Port: 22, Service: ai.Identification{ID: "ssh"}}}, "fr", vintQuestions) })
+	out := stdoutOf(t, func() {
+		printVint([]ai.Finding{{Port: 22, Service: ai.Identification{ID: "ssh"}}}, "fr", vintQuestions)
+	})
 	if out != "" {
 		t.Errorf("printed %q with every port known", out)
 	}
@@ -119,7 +121,9 @@ func TestPrintVintSilentWhenNothingToAsk(t *testing.T) {
 func TestPrintVintSilentWithoutVint(t *testing.T) {
 	t.Setenv("TCPCAT_VINT", "")
 	t.Setenv("PATH", t.TempDir())
-	out := stdoutOf(t, func() { printVint([]ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}}, "fr", vintQuestions) })
+	out := stdoutOf(t, func() {
+		printVint([]ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}}, "fr", vintQuestions)
+	})
 	if out != "" {
 		t.Errorf("printed %q without Vint installed", out)
 	}
