@@ -166,8 +166,9 @@ iproute2 and nft, as [`test/ailab/doc.go`](../test/ailab/doc.go) explains.
 Some open ports run a service the dictionary does not know: the AI can only
 say so. When [Vint](../cmd/tcpcat/vint.go), tcpcat's assistant (a small
 language model installed separately, run by `tcpcat vint`), is installed,
-`--ai` and `tcpcat ai explain` ask it about up to three such ports. It looks
-each one up in the IANA registry and the RFCs and says what to make of it:
+`--ai` and `tcpcat ai explain` ask it about up to three such ports (ten
+with `--ai-deep`). It looks each one up in the IANA registry and the RFCs and
+says what to make of it:
 
 ```text
 Vint, tcpcat's assistant, on the ports the dictionary does not know

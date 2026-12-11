@@ -24,10 +24,15 @@ import (
 // many of its tries agree.
 
 const (
-	vintQuestions = 3               // at most, so a big scan does not wait on it
-	vintTimeout   = 2 * time.Minute // for all the questions together
-	vintEffort    = "max"           // 9 tries and a vote: it says when it does not know
+	vintQuestions     = 3     // with --ai, at most, so a big scan does not wait on it
+	vintQuestionsDeep = 10    // with --ai-deep, which takes its time anyway
+	vintEffort        = "max" // 9 tries and a vote: it says when it does not know
 )
+
+// vintTimeout leaves Vint about 40 seconds a question, 2 minutes at least.
+func vintTimeout(questions int) time.Duration {
+	return max(2*time.Minute, time.Duration(questions)*40*time.Second)
+}
 
 // vintAnswer is one line of `vint --json`.
 type vintAnswer struct {
@@ -44,7 +49,7 @@ type vintAnswer struct {
 
 // unknownPorts are the open ports, each once, whose service the dictionary
 // does not know: what Vint is asked about.
-func unknownPorts(findings []ai.Finding) []int {
+func unknownPorts(findings []ai.Finding, limit int) []int {
 	var ports []int
 	seen := map[int]bool{}
 	for _, f := range findings {
@@ -53,7 +58,7 @@ func unknownPorts(findings []ai.Finding) []int {
 		}
 		seen[f.Port] = true
 		ports = append(ports, f.Port)
-		if len(ports) == vintQuestions {
+		if len(ports) == limit {
 			break
 		}
 	}
@@ -71,7 +76,7 @@ func vintQuestion(lang string, port int) string {
 
 // askVint runs `vint --json` once for all the questions.
 func askVint(path string, questions []string) ([]vintAnswer, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), vintTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), vintTimeout(len(questions)))
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, "--json", "--effort", vintEffort)
 	cmd.Stdin = strings.NewReader(strings.Join(questions, "\n") + "\n")
@@ -97,11 +102,11 @@ func askVint(path string, questions []string) ([]vintAnswer, error) {
 	return answers, sc.Err()
 }
 
-// printVint asks Vint about the ports the dictionary does not know, when it
-// is installed, and prints its answers. It prints nothing when there is
-// nothing to ask or no Vint to ask.
-func printVint(findings []ai.Finding, lang string) {
-	ports := unknownPorts(findings)
+// printVint asks Vint about the ports the dictionary does not know (limit
+// of them at most), when it is installed, and prints its answers. It prints
+// nothing when there is nothing to ask or no Vint to ask.
+func printVint(findings []ai.Finding, lang string, limit int) {
+	ports := unknownPorts(findings, limit)
 	if len(ports) == 0 {
 		return
 	}

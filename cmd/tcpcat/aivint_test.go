@@ -14,7 +14,11 @@ import (
 func TestUnknownPortsOncePerPortAtMostThree(t *testing.T) {
 	known := ai.Finding{Port: 22, Service: ai.Identification{ID: "ssh"}}
 	unknown := func(p int) ai.Finding { return ai.Finding{Port: p, Service: ai.Identification{Name: "?"}} }
-	got := unknownPorts([]ai.Finding{known, unknown(7000), unknown(7000), unknown(5355), unknown(1), unknown(2), unknown(3)})
+	all := []ai.Finding{known, unknown(7000), unknown(7000), unknown(5355), unknown(1), unknown(2), unknown(3)}
+	if got := unknownPorts(all, vintQuestionsDeep); len(got) != 5 {
+		t.Errorf("--ai-deep asks about every unknown port up to %d: got %v", vintQuestionsDeep, got)
+	}
+	got := unknownPorts(all, vintQuestions)
 	want := []int{7000, 5355, 1}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -83,7 +87,7 @@ func TestPrintVintAsksAboutUnknownPorts(t *testing.T) {
 		{Port: 7000, Service: ai.Identification{Name: "?"}},
 		{Port: 5355, Service: ai.Identification{Name: "?"}},
 	}
-	out := stdoutOf(t, func() { printVint(findings, "fr") })
+	out := stdoutOf(t, func() { printVint(findings, "fr", vintQuestions) })
 	flat := strings.Join(strings.Fields(out), " ") // the answers are wrapped
 	for _, want := range []string{
 		"Vint, l'assistant de tcpcat",
@@ -103,7 +107,7 @@ func TestPrintVintAsksAboutUnknownPorts(t *testing.T) {
 
 func TestPrintVintSilentWhenNothingToAsk(t *testing.T) {
 	args := fakeVint(t, "")
-	out := stdoutOf(t, func() { printVint([]ai.Finding{{Port: 22, Service: ai.Identification{ID: "ssh"}}}, "fr") })
+	out := stdoutOf(t, func() { printVint([]ai.Finding{{Port: 22, Service: ai.Identification{ID: "ssh"}}}, "fr", vintQuestions) })
 	if out != "" {
 		t.Errorf("printed %q with every port known", out)
 	}
@@ -115,7 +119,7 @@ func TestPrintVintSilentWhenNothingToAsk(t *testing.T) {
 func TestPrintVintSilentWithoutVint(t *testing.T) {
 	t.Setenv("TCPCAT_VINT", "")
 	t.Setenv("PATH", t.TempDir())
-	out := stdoutOf(t, func() { printVint([]ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}}, "fr") })
+	out := stdoutOf(t, func() { printVint([]ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}}, "fr", vintQuestions) })
 	if out != "" {
 		t.Errorf("printed %q without Vint installed", out)
 	}
