@@ -107,7 +107,9 @@ said nothing. Read together, they say what filters the machine:
 It also says when the scan cannot be trusted:
 - **every port tested is filtered**: the machine is off, or it ignores the
   scanner's address. Closed sensitive ports are then not reported as good
-  news;
+  news. When the scan went through a VPN, it says so: a VPN service may drop
+  a scan's connections (many limit how many a client opens, some forbid
+  scans), so the scan should be run again without it;
 - **every open port accepts connections, but no service answers**: something
   on the path (an anti-DDoS, a SYN proxy) may be answering for the machine;
 - **the scan runs from a Kubernetes node**: the cluster's firewall may trust

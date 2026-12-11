@@ -596,7 +596,7 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint
 			return
 		}
 		after := ""
-		runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)},
+		runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results), ThroughVPN: throughVPN(results)},
 			func(fs []ai.Finding) {
 				if vint {
 					after = askVintAbout(fs, lang, vintDeep, "--ai-vint=false")
@@ -612,7 +612,7 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint
 		fmt.Printf("%s[!] AI: %v%s\n", config.Red, err, config.Reset)
 		return
 	}
-	rep := a.Analyze(results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
+	rep := a.Analyze(results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results), ThroughVPN: throughVPN(results)})
 	sp.Stop()
 	after := ""
 	if vint {
@@ -634,6 +634,21 @@ func behindNAT(results []scan.TargetResult) bool {
 		}
 	}
 	_, ok := scan.SourceBehindNAT(ips)
+	return ok
+}
+
+// throughVPN reports whether this scan reached its targets through a VPN
+// tunnel (see ai.Options.ThroughVPN).
+func throughVPN(results []scan.TargetResult) bool {
+	seen := map[string]bool{}
+	var ips []string
+	for _, r := range results {
+		if !seen[r.IP] {
+			seen[r.IP] = true
+			ips = append(ips, r.IP)
+		}
+	}
+	_, ok := scan.SourceVPN(ips)
 	return ok
 }
 

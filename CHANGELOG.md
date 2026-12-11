@@ -30,6 +30,12 @@ Full diffs for every release are available via GitHub's
 - A `TCPCAT_VINT` that names something that is not a program is reported
   instead of silently ignored, and a process Vint leaves behind can no
   longer keep tcpcat waiting past Vint's time limit.
+- A scan through a VPN tunnel (utun, wg, tun, ppp...) is no longer reported
+  like a scan behind a home router: it names the VPN interface and says to
+  scan without it, since a VPN service may drop most of a scan's connections
+  and make every port look filtered. A connect scan through a VPN keeps 32
+  connections at a time, and the AI diagnosis gives the VPN as the likely
+  cause of an all-filtered result.
 
 ## [1.14.0] - 2026-12-12
 

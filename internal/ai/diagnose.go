@@ -263,9 +263,9 @@ func seconds(lang string, d time.Duration) string {
 // diagnose checks the scan's story on the network, read-only, and returns
 // the results with the banners it obtained, what it found, the alerts, and
 // the hosts that blocked the scanner during the scan.
-// nat says the scan left through a router that translates addresses (see
-// Options.BehindNAT): that router may be what blocked the scan.
-func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, d Diagnoser, progress func(string)) ([]scan.TargetResult, []string, []string, map[string]bool) {
+// path says what the scan went through that may be what blocked it (see
+// Options.path): "vpn", "nat" (a router that translates addresses) or "".
+func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, path string, d Diagnoser, progress func(string)) ([]scan.TargetResult, []string, []string, map[string]bool) {
 	results = append([]scan.TargetResult(nil), results...)
 	say := func(s string) {
 		if progress != nil {
@@ -303,7 +303,7 @@ func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, 
 		}
 
 		if blind[h] {
-			s, al := a.diagnoseBlind(h, scanned, lang, nat, d, say)
+			s, al := a.diagnoseBlind(h, scanned, lang, path, d, say)
 			story, alerts = append(story, s...), append(alerts, al...)
 			continue
 		}
@@ -320,17 +320,17 @@ func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, 
 		}
 		if len(gone) == len(probe) {
 			alert := tr(lang, "diag-blocked-now", h, joinPorts(gone))
-			if nat {
-				alert += " " + tr(lang, "diag-blocked-nat")
+			if path != "" {
+				alert += " " + tr(lang, "diag-blocked-"+path)
 			}
 			alerts = append(alerts, alert)
 			blocked[h] = true
 			say(tr(lang, "diag-wait", int(diagCoolDown.Seconds())))
 			time.Sleep(diagCoolDown)
 			if d.Dial(h, probe[0], diagDialTimeout) == "open" {
-				story = append(story, tr(lang, natKey("diag-unblocked", nat), int(diagCoolDown.Seconds()), probe[0]))
+				story = append(story, tr(lang, pathKey("diag-unblocked", path), int(diagCoolDown.Seconds()), probe[0]))
 			} else {
-				alerts = append(alerts, withNATHint(lang, nat, tr(lang, "diag-still-blocked", int(diagCoolDown.Seconds()))))
+				alerts = append(alerts, withPathHint(lang, path, tr(lang, "diag-still-blocked", int(diagCoolDown.Seconds()))))
 				continue
 			}
 		} else {
@@ -407,7 +407,7 @@ func (a *Analyzer) diagnose(results []scan.TargetResult, lang string, nat bool, 
 
 // diagnoseBlind looks into a host on which nothing answered: one slow
 // connection at a time, then once more after a pause.
-func (a *Analyzer) diagnoseBlind(h string, scanned []int, lang string, nat bool, d Diagnoser, say func(string)) (story, alerts []string) {
+func (a *Analyzer) diagnoseBlind(h string, scanned []int, lang string, path string, d Diagnoser, say func(string)) (story, alerts []string) {
 	ports := commonFirst(scanned)
 	if len(ports) == 0 {
 		return nil, nil
@@ -418,31 +418,31 @@ func (a *Analyzer) diagnoseBlind(h string, scanned []int, lang string, nat bool,
 			time.Sleep(diagSlowGap)
 		}
 		if st := d.Dial(h, p, diagDialTimeout); st != "filtered" {
-			return []string{tr(lang, natKey("diag-blind-answers", nat), h, p)}, nil
+			return []string{tr(lang, pathKey("diag-blind-answers", path), h, p)}, nil
 		}
 	}
 	say(tr(lang, "diag-wait", int(diagCoolDown.Seconds())))
 	time.Sleep(diagCoolDown)
 	if st := d.Dial(h, ports[0], diagDialTimeout); st != "filtered" {
-		return []string{tr(lang, natKey("diag-unblocked", nat), int(diagCoolDown.Seconds()), ports[0])}, nil
+		return []string{tr(lang, pathKey("diag-unblocked", path), int(diagCoolDown.Seconds()), ports[0])}, nil
 	}
-	return nil, []string{withNATHint(lang, nat, tr(lang, "diag-blind-dead", h, int(diagCoolDown.Seconds())))}
+	return nil, []string{withPathHint(lang, path, tr(lang, "diag-blind-dead", h, int(diagCoolDown.Seconds())))}
 }
 
-// natKey picks the variant of a message that names the scanner's own router
-// as a possible cause, when the scan went through one.
-func natKey(key string, nat bool) string {
-	if nat {
-		return key + "-nat"
+// pathKey picks the variant of a message that names what the scan went
+// through (the scanner's own router, a VPN) as a possible cause.
+func pathKey(key, path string) string {
+	if path != "" {
+		return key + "-" + path
 	}
 	return key
 }
 
-// withNATHint adds to a block that did not lift that the scanner's own
-// router may be the one refusing, when the scan went through one.
-func withNATHint(lang string, nat bool, s string) string {
-	if nat {
-		return s + " " + tr(lang, "diag-nat-hint")
+// withPathHint adds to a block that did not lift that what the scan went
+// through (the scanner's own router, a VPN) may be the one refusing.
+func withPathHint(lang, path, s string) string {
+	if path != "" {
+		return s + " " + tr(lang, "diag-"+path+"-hint")
 	}
 	return s
 }

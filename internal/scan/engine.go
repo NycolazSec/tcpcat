@@ -163,16 +163,28 @@ func (e *Engine) ExecuteWithProgress(targets []string, ports []int, onProgress P
 	if workerCount < 1 {
 		workerCount = 1
 	}
-	// A connect scan through a home router: see natConnectWorkers. -w
-	// overrides it.
+	// Through a VPN, the ports may look filtered because of the VPN: say so
+	// before the results (see SourceVPN).
+	iface, vpn := SourceVPN(targets)
+	capped := false
+	// A connect scan through a home router or a VPN: see natConnectWorkers.
+	// -w overrides it.
 	if e.opts.WorkersAuto && !usesRawTxPath(e.opts) && GlobalXsk == nil && workerCount > natConnectWorkers {
-		if src, ok := SourceBehindNAT(targets); ok {
-			workerCount = natConnectWorkers
-			if !e.opts.Quiet {
+		if src, ok := SourceBehindNAT(targets); ok || vpn {
+			workerCount, capped = natConnectWorkers, true
+			if !e.opts.Quiet && !vpn {
 				fmt.Printf("%s[*] Connect scan from a private address (%s) through a router: %d connections at a time, so the router's connection table does not fill up (-w to change).%s\n",
 					config.Gray, src, natConnectWorkers, config.Reset)
 			}
 		}
+	}
+	if vpn && !e.opts.Quiet {
+		more := ""
+		if capped {
+			more = fmt.Sprintf(" %d connections at a time (-w to change).", natConnectWorkers)
+		}
+		fmt.Printf("%s[!] Scan through a VPN (%s): a VPN service may drop a scan's connections, and the ports then look filtered. To be sure of what the target exposes, scan without the VPN.%s%s\n",
+			config.Yellow, iface, more, config.Reset)
 	}
 	// Without -w, raw scans start at the CPU-based worker count and let a
 	// congestion window decide how many probes are in flight: enough workers

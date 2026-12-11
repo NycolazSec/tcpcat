@@ -358,7 +358,7 @@ func (t *mcpTools) scanAndJudge(ctx context.Context, spec, portSpec string, top 
 	}
 	results := t.run(targets, list)
 	detectServices(results, names)
-	opt := ai.Options{Lang: t.langOf(lang), Vantage: vantageFor(results, ""), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)}
+	opt := ai.Options{Lang: t.langOf(lang), Vantage: vantageFor(results, ""), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results), ThroughVPN: throughVPN(results)}
 	rep := t.analyzer.Analyze(results, opt)
 	if rep.Findings == nil {
 		rep.Findings = []ai.Finding{} // nothing open: an empty list, not null

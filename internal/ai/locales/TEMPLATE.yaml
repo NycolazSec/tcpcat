@@ -25,6 +25,9 @@ messages:
   # en: You scan from behind a router (a private address): a scan that is too fast can fill its connection table, and it then drops the scan's connections, which gives exactly this result. Scan again with fewer connections at once (-w 16).
   # fr: Vous scannez derrière une box (adresse privée) : un scan trop rapide peut remplir sa table de connexions, et elle jette alors celles du scan, ce qui donne exactement ce résultat. Relancez avec moins de connexions à la fois (-w 16).
   alert-blind-nat: ""
+  # en: You scan through a VPN: a VPN service may drop a scan's connections (many limit how many a client opens, some forbid scanning), which gives exactly this result. Scan again without the VPN.
+  # fr: Vous scannez à travers un VPN : un service VPN peut jeter les connexions d'un scan (beaucoup limitent le nombre de connexions d'un client, certains interdisent les scans), ce qui donne exactement ce résultat. Relancez le scan sans le VPN.
+  alert-blind-vpn: ""
   # en: This scan runs from a Kubernetes node. The cluster's firewall may trust this machine and let it reach ports that are closed to the internet: check the cluster ports again from a machine outside the cluster before acting.
   # fr: Ce scan part d'un nœud Kubernetes. Le pare-feu du cluster fait peut-être confiance à cette machine et lui ouvre des ports fermés à Internet : revérifiez les ports du cluster depuis une machine extérieure au cluster avant d'agir.
   alert-cluster-node: ""
@@ -145,6 +148,9 @@ messages:
   # en: %s answers a single slow connection on port %d: the pace of the scan got blocked, not your address for good. The block may come from the machine's protection, or from your own router, which a scan from behind a home box can fill up: scan again with fewer connections at once (-w 16 --rate 50) before suspecting the machine.
   # fr: %s répond à une connexion isolée sur le port %d : c'est le rythme du scan qui a été bloqué, pas votre adresse pour de bon. Le blocage peut venir de la protection de la machine, ou de votre propre box, qu'un scan depuis chez vous peut saturer : relancez avec moins de connexions à la fois (-w 16 --rate 50) avant de soupçonner la machine.
   diag-blind-answers-nat: ""
+  # en: %s answers a single slow connection on port %d: the pace of the scan got blocked, not your address for good. You scan through a VPN, which may drop a scan's connections: scan again without the VPN before suspecting the machine.
+  # fr: %s répond à une connexion isolée sur le port %d : c'est le rythme du scan qui a été bloqué, pas votre adresse pour de bon. Vous scannez à travers un VPN, qui peut jeter les connexions d'un scan : relancez le scan sans le VPN avant de soupçonner la machine.
+  diag-blind-answers-vpn: ""
   # en: %s: nothing answers, not even one slow connection, nor after a %d s pause. The machine is off, or your address is blocked entirely: check from another connection, and look at the machine's protection (fail2ban, CrowdSec, anti-DDoS).
   # fr: %s : rien ne répond, ni à une connexion isolée, ni après %d s de pause. La machine est éteinte, ou votre adresse est entièrement bloquée : vérifiez depuis une autre connexion, et regardez la protection de la machine (fail2ban, CrowdSec, anti-DDoS).
   diag-blind-dead: ""
@@ -154,6 +160,9 @@ messages:
   # en: %s: ports %s answered during the scan and no longer do. The machine, or its protection (fail2ban, CrowdSec, an anti-DDoS...), blocked your address during the scan.
   # fr: %s : les ports %s répondaient pendant le scan et ne répondent plus. La machine, ou sa protection (fail2ban, CrowdSec, un anti-DDoS…), a bloqué votre adresse pendant le scan.
   diag-blocked-now: ""
+  # en: Or your VPN dropped the scan's connections: through a VPN, it looks the same.
+  # fr: Ou bien votre VPN a jeté les connexions du scan : à travers un VPN, cela se présente de la même façon.
+  diag-blocked-vpn: ""
   # en: You scan from behind a router (a private address): after a fast scan, it can keep refusing connections to this machine for a few minutes. Check from another connection (a phone's hotspot) before blaming the machine.
   # fr: Vous scannez derrière une box (adresse privée) : après un scan rapide, elle peut refuser les connexions vers cette machine pendant quelques minutes. Vérifiez depuis une autre connexion (le partage de connexion d'un téléphone) avant d'accuser la machine.
   diag-nat-hint: ""
@@ -181,6 +190,12 @@ messages:
   # en: After %d s, port %d answers again: a temporary limit, triggered by the pace of the scan. It may come from the machine's protection, or from your own router, which a scan from behind a home box can fill up: scan again with fewer connections at once (-w 16 --rate 50) before suspecting the machine.
   # fr: Après %d s, le port %d répond de nouveau : c'est une limitation temporaire, déclenchée par le rythme du scan. Elle peut venir de la protection de la machine, ou de votre propre box, qu'un scan depuis chez vous peut saturer : relancez avec moins de connexions à la fois (-w 16 --rate 50) avant de soupçonner la machine.
   diag-unblocked-nat: ""
+  # en: After %d s, port %d answers again: a temporary limit, triggered by the pace of the scan. You scan through a VPN, which may drop a scan's connections: scan again without the VPN before suspecting the machine.
+  # fr: Après %d s, le port %d répond de nouveau : c'est une limitation temporaire, déclenchée par le rythme du scan. Vous scannez à travers un VPN, qui peut jeter les connexions d'un scan : relancez le scan sans le VPN avant de soupçonner la machine.
+  diag-unblocked-vpn: ""
+  # en: You scan through a VPN: a VPN service may drop a scan's connections, or hold back the client that scans for a while. Scan again without the VPN before blaming the machine.
+  # fr: Vous scannez à travers un VPN : un service VPN peut jeter les connexions d'un scan, ou freiner un moment le client qui scanne. Relancez le scan sans le VPN avant d'accuser la machine.
+  diag-vpn-hint: ""
   # en: waiting %d s to see whether the block lifts…
   # fr: j'attends %d s pour voir si le blocage se lève…
   diag-wait: ""
