@@ -161,6 +161,34 @@ It runs in CI on every change to the AI or the scanner
 ([AI lab workflow](../.github/workflows/ai-lab.yml)), and anywhere with root,
 iproute2 and nft, as [`test/ailab/doc.go`](../test/ailab/doc.go) explains.
 
+## Vint, for the ports the dictionary does not know
+
+Some open ports run a service the dictionary does not know: the AI can only
+say so. When [Vint](../cmd/tcpcat/aivint.go), tcpcat's assistant (a small
+language model, a separate program), is installed, `--ai` and
+`tcpcat ai explain` ask it about up to three such ports (ten
+with `--ai-deep`). It looks each one up in the IANA registry and the RFCs and
+says what to make of it:
+
+```text
+Vint, tcpcat's assistant, on the ports the dictionary does not know
+A small language model: check what it says before acting on it.
+     port 5355 The IANA registry assigns port 5355/tcp to "llmnr". That is an
+               official assignment, not a guarantee: any software can listen
+               on this port. [...] (9 of its 9 tries agree)
+```
+
+Vint answers 9 times and keeps the answer most tries reach; it says when
+they disagree, and that it does not know when none is about the port. It
+never changes a verdict: its answers come after the report. It takes a few
+seconds. `--ai-vint=false` (or `tcpcat ai explain -vint=false`) leaves it
+out; without Vint installed, nothing changes.
+
+Vint is not released yet. It will be once it has learned from answers
+written by people, which anyone can contribute in
+[vint-data](https://github.com/NycolazSec/vint-data). `--ai` finds it in
+`TCPCAT_VINT`, then as `vint` on the `PATH`.
+
 ## How it works
 
 The AI has three parts.

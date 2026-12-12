@@ -22,6 +22,14 @@ Full diffs for every release are available via GitHub's
 - `-sV` reads the card of an A2A agent (`/.well-known/agent-card.json`, or
   `agent.json` before A2A 0.3): its name, version and skills, and whether the
   card declares any authentication. tcpcat sends the agent no task.
+- `--ai` and `tcpcat ai explain` ask Vint, tcpcat's own assistant (a small
+  language model, a separate program), about up to three open ports the
+  dictionary does not know (ten with `--ai-deep`), when it is installed
+  (`TCPCAT_VINT`, or `vint` on the `PATH`). Its answers come after the
+  report and never change a verdict; `--ai-vint=false` leaves it out, and
+  without Vint nothing changes. Vint is not released yet: it will be once it
+  has learned from answers written by people, in
+  [vint-data](https://github.com/NycolazSec/vint-data).
 - `--profile ai` and the MCP tool `check_ai_stack` also scan Qdrant's (6333)
   and Milvus's (19530, 9091) ports. 6333, 6334 and 19530 are now in the top
   200; the default top 100 is unchanged.
