@@ -73,7 +73,7 @@ func stdoutOf(t *testing.T, f func()) string {
 	}()
 	f()
 	os.Stdout = old
-	w.Close()
+	_ = w.Close()
 	return <-done
 }
 
