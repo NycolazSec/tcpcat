@@ -447,6 +447,12 @@ It speaks MCP over stdin and stdout, through the
 2026-07-28 revision. Scan progress goes to standard error, which clients keep
 as the server's log.
 
+[![NycolazSec/tcpcat MCP server](https://glama.ai/mcp/servers/NycolazSec/tcpcat/badges/score.svg)](https://glama.ai/mcp/servers/NycolazSec/tcpcat)
+
+tcpcat is listed on [Glama](https://glama.ai/mcp/servers/NycolazSec/tcpcat):
+there you can browse its tools, check its quality score and try it online
+with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing it.
+
 ### Industrial / OT networks
 
 Programmable logic controllers, RTUs and other field devices can fault under ordinary scanning: a half-open SYN can wedge a small TCP stack, parallelism and high rates overrun tiny connection tables, and malformed or fragmented packets are exactly the kind of input that trips fragile firmware. The `ot` profile is built for these networks — deliberately gentle rather than stealthy:
