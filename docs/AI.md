@@ -164,9 +164,9 @@ iproute2 and nft, as [`test/ailab/doc.go`](../test/ailab/doc.go) explains.
 ## Vint, for the ports the dictionary does not know
 
 Some open ports run a service the dictionary does not know: the AI can only
-say so. When [Vint](../cmd/tcpcat/vint.go), tcpcat's assistant (a small
-language model installed separately, run by `tcpcat vint`), is installed,
-`--ai` and `tcpcat ai explain` ask it about up to three such ports (ten
+say so. When [Vint](../cmd/tcpcat/aivint.go), tcpcat's assistant (a small
+language model, a separate program), is installed, `--ai` and
+`tcpcat ai explain` ask it about up to three such ports (ten
 with `--ai-deep`). It looks each one up in the IANA registry and the RFCs and
 says what to make of it:
 
@@ -186,8 +186,8 @@ out; without Vint installed, nothing changes.
 
 Vint is not released yet. It will be once it has learned from answers
 written by people, which anyone can contribute in
-[vint-data](https://github.com/NycolazSec/vint-data). `tcpcat vint` and
-`--ai` find it in `TCPCAT_VINT`, then as `vint` on the `PATH`.
+[vint-data](https://github.com/NycolazSec/vint-data). `--ai` finds it in
+`TCPCAT_VINT`, then as `vint` on the `PATH`.
 
 ## How it works
 

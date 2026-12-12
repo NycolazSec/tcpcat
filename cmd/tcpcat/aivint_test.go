@@ -128,3 +128,15 @@ func TestPrintVintSilentWithoutVint(t *testing.T) {
 		t.Errorf("printed %q without Vint installed", out)
 	}
 }
+
+func TestFindVint(t *testing.T) {
+	t.Setenv("TCPCAT_VINT", t.TempDir())
+	if _, err := findVint(); err == nil {
+		t.Fatal("a directory as TCPCAT_VINT was taken for Vint")
+	}
+	t.Setenv("TCPCAT_VINT", "")
+	t.Setenv("PATH", t.TempDir())
+	if _, err := findVint(); err == nil {
+		t.Fatal("found a vint on an empty PATH")
+	}
+}

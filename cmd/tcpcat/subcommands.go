@@ -13,7 +13,6 @@ var subcommands = map[string]func([]string) int{
 	"scripts":   runScripts,
 	"ai":        runAI,
 	"mcp":       runMCP,
-	"vint":      runVint,
 }
 
 func init() {

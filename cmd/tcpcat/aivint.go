@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -14,14 +15,17 @@ import (
 	"github.com/NycolazSec/tcpcat/internal/ai"
 )
 
-// With --ai, tcpcat's AI judges every port from its dictionary, Recog's
-// fingerprints and its banner model. Some open ports run a service the
-// dictionary does not know: the AI can only say it is unknown. When Vint,
-// tcpcat's assistant (tcpcat vint), is installed, it is asked about those
+// With --ai, tcpcat's AI judges every port from its dictionary and its
+// banner model. Some open ports run a service the dictionary does not know:
+// the AI can only say it is unknown. When Vint, tcpcat's assistant (a small
+// language model, a separate program), is installed, it is asked about those
 // ports: it looks them up in the IANA registry and the RFCs, and says what
-// to make of them. It is a small language model, so it never changes a
-// verdict: its answers come after the report, marked as its own, with how
-// many of its tries agree.
+// to make of them. It never changes a verdict: its answers come after the
+// report, marked as its own, with how many of its tries agree.
+//
+// Vint is found in $TCPCAT_VINT, then as vint on the PATH. It is not
+// released yet: it will be once it has learned from answers written by
+// people (https://github.com/NycolazSec/vint-data).
 
 const (
 	vintQuestions     = 3     // with --ai, at most, so a big scan does not wait on it
@@ -161,4 +165,16 @@ func printVint(findings []ai.Finding, lang string, limit int) {
 var vintVerbs = [][2]string{
 	{"Asking Vint", "Question à Vint"},
 	{"Vint is comparing its tries", "Vint compare ses essais"},
+}
+
+// findVint returns the vint program: $TCPCAT_VINT when it names a file, or
+// vint on the PATH.
+func findVint() (string, error) {
+	if p := os.Getenv("TCPCAT_VINT"); p != "" {
+		if st, err := os.Stat(p); err != nil || st.IsDir() {
+			return "", fmt.Errorf("TCPCAT_VINT=%s is not a program", p)
+		}
+		return p, nil
+	}
+	return exec.LookPath("vint")
 }
