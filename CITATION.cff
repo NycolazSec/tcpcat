@@ -19,7 +19,7 @@ authors:
 repository-code: "https://github.com/NycolazSec/tcpcat"
 url: "https://tcpcat.io"
 license: AGPL-3.0-only
-version: 1.13.0
+version: 1.14.0
 date-released: "2026-12-12"
 keywords:
   - network-scanner

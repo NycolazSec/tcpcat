@@ -8,11 +8,11 @@
     "source": "github"
   },
   "websiteUrl": "https://tcpcat.io",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/nycolazsec/tcpcat:1.13.0",
+      "identifier": "ghcr.io/nycolazsec/tcpcat:1.14.0",
       "transport": {
         "type": "stdio"
       },
