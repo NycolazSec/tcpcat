@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Scanner engine">
+<title>Scanner engine</title>
+<rect x="1" y="1" width="62" height="62" rx="15" fill="#0b1424" stroke="#22324f" stroke-width="1.5"/>
+<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M35 13 L21 35 H31 L28.5 51 L43 27 H33 Z" stroke="#e8edf5" fill="#1f4fd1" fill-opacity=".9"/>
+</g></svg>

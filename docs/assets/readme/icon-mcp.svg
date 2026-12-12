@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="MCP server">
+<title>MCP server</title>
+<rect x="1" y="1" width="62" height="62" rx="15" fill="#0b1424" stroke="#22324f" stroke-width="1.5"/>
+<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M27 14 V22 M37 14 V22" stroke="#e8edf5"/><rect x="21.5" y="22" width="21" height="13" rx="3.5" stroke="#e8edf5"/><path d="M32 35 V41 C32 46 36 49 42 49" stroke="#4d7cf5" stroke-width="3"/>
+</g></svg>
