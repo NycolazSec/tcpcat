@@ -10,11 +10,13 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-12
+
 ### Added
 - The JSON report (`-j`) now includes an `"engine"` field (`"af_xdp"`,
   `"raw"`, `"udp"`, or `"connect"`) in its metadata so reports show which
   scan engine produced them, including when `--ebpf` falls back to raw
-  sockets or UDP dial (`"udp"`) (#69).
+  sockets or UDP dial (`"udp"`) (#69). Contributed by @hedigrrr1 (#159).
 - `-sV` says whether an SSH server offers a post-quantum key exchange
   (`mlkem768x25519-sha256` or `sntrup761x25519-sha512`, in `ssh_posture` as
   `pqc_kex` and `pqc_ready`), and flags a server that offers neither: OpenSSH
@@ -24,6 +26,17 @@ Full diffs for every release are available via GitHub's
   (`post_quantum`), and `--ai-deep` says how to fix it for OpenSSH (upgrade
   before 8.9, or put back what a `KexAlgorithms` line removed), Go's
   x/crypto/ssh and other servers.
+- tcpcat's AI recognizes Mumble (64738, TCP and UDP), a voice server meant to
+  be public. Contributed by @hedigrrr1 (#160).
+- tcpcat's AI recognizes TeamSpeak 3: the voice server (9987/udp) and its
+  file transfer port (30033) are meant to be public, while the ServerQuery
+  administration ports (10011, 10022) should stay off the internet. These
+  ports are now in the top 200. Contributed by @shamilhabeebnelli (#163).
+- tcpcat's AI speaks Japanese (`--ai-lang ja`). Contributed by @Daronely
+  (#162).
+- The README and the man page document the scan's exit status: `0` for a
+  complete scan, `1` when some probes could not be sent. Contributed by
+  @Aaqibhafeezkhan (#161).
 
 ### Fixed
 - In English, the good news of `--ai-deep` no longer puts a space before the
@@ -1403,7 +1416,8 @@ Full diffs for every release are available via GitHub's
   visibility-testing controls, and a WASM-based scripting engine for custom
   detectors and exploit modules.
 
-[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.12.1...HEAD
+[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/NycolazSec/tcpcat/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/NycolazSec/tcpcat/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/NycolazSec/tcpcat/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/NycolazSec/tcpcat/compare/v1.10.0...v1.11.0
