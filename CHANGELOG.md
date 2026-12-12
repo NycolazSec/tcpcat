@@ -10,18 +10,20 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-12
+
 ### Added
 - `-sV` recognizes the vector databases that hold what AI apps search:
   Qdrant, Chroma, Weaviate and Milvus (its API and its management port,
   9091). It names each one from its own answer, with its version, and says
   when it lists its collections, or for Milvus its nodes, to a client with no
   key. tcpcat's AI tells how to close each one (an API key, anonymous access
-  off, authorization on) and why it should stay off the internet.
+  off, authorization on) and why it should stay off the internet (#171).
 - `-sV` recognizes the LiteLLM gateway and says when it serves its models
-  without a master key, which spends the provider keys it holds.
+  without a master key, which spends the provider keys it holds (#171).
 - `-sV` reads the card of an A2A agent (`/.well-known/agent-card.json`, or
   `agent.json` before A2A 0.3): its name, version and skills, and whether the
-  card declares any authentication. tcpcat sends the agent no task.
+  card declares any authentication. tcpcat sends the agent no task (#171).
 - `--ai` and `tcpcat ai explain` ask Vint, tcpcat's own assistant (a small
   language model, a separate program), about up to three open ports the
   dictionary does not know (ten with `--ai-deep`), when it is installed
@@ -29,14 +31,17 @@ Full diffs for every release are available via GitHub's
   report and never change a verdict; `--ai-vint=false` leaves it out, and
   without Vint nothing changes. Vint is not released yet: it will be once it
   has learned from answers written by people, in
-  [vint-data](https://github.com/NycolazSec/vint-data).
+  [vint-data](https://github.com/NycolazSec/vint-data) (#172).
 - `--profile ai` and the MCP tool `check_ai_stack` also scan Qdrant's (6333)
   and Milvus's (19530, 9091) ports. 6333, 6334 and 19530 are now in the top
-  200; the default top 100 is unchanged.
+  200; the default top 100 is unchanged (#171).
+- The README has a new header, grouped badges, the three steps (see, decide,
+  prove) and a features table (#170), and links tcpcat's listing on Glama
+  (#169).
 
 ### Fixed
 - The README and the code said tcpcat's port list holds 1,361 ports; it holds
-  1,370.
+  1,370 (#171).
 
 ## [1.13.0] - 2026-12-12
 
@@ -1444,7 +1449,8 @@ Full diffs for every release are available via GitHub's
   visibility-testing controls, and a WASM-based scripting engine for custom
   detectors and exploit modules.
 
-[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/NycolazSec/tcpcat/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/NycolazSec/tcpcat/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/NycolazSec/tcpcat/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/NycolazSec/tcpcat/compare/v1.11.0...v1.12.0
