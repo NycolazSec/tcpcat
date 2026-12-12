@@ -28,7 +28,7 @@ func TestVintRunsTheInstalledProgram(t *testing.T) {
 	}
 }
 
-func TestVintMissingSaysHowToInstall(t *testing.T) {
+func TestVintMissing(t *testing.T) {
 	t.Setenv("TCPCAT_VINT", "")
 	t.Setenv("PATH", t.TempDir())
 	if code := runVint(nil); code != 2 {

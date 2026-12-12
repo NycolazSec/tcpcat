@@ -931,7 +931,7 @@ func shortHelp() {
 	fmt.Printf("\n  %stcpcat --help-all%s  every option (timing, eBPF engine, WASM scripts, OT, UDP...)\n", Bold, Reset)
 	fmt.Printf("  %stcpcat ai --help%s   tcpcat's AI. Docs: https://github.com/NycolazSec/tcpcat\n", Bold, Reset)
 	fmt.Printf("  %stcpcat mcp -h%s      tcpcat as an MCP server, for Claude, Cursor and other AI assistants\n", Bold, Reset)
-	fmt.Printf("  %stcpcat vint%s        Vint, tcpcat's own assistant: ask it network and security questions (separate install)\n", Bold, Reset)
+	fmt.Printf("  %stcpcat vint%s        Vint, tcpcat's own assistant, when installed (not released yet)\n", Bold, Reset)
 }
 
 // deprecatedFlags will be removed in tcpcat 2.0 (see docs/IDS_VISIBILITY.md).

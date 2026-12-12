@@ -184,6 +184,11 @@ never changes a verdict: its answers come after the report. It takes a few
 seconds. `--ai-vint=false` (or `tcpcat ai explain -vint=false`) leaves it
 out; without Vint installed, nothing changes.
 
+Vint is not released yet. It will be once it has learned from answers
+written by people, which anyone can contribute in
+[vint-data](https://github.com/NycolazSec/vint-data). `tcpcat vint` and
+`--ai` find it in `TCPCAT_VINT`, then as `vint` on the `PATH`.
+
 ## How it works
 
 The AI has three parts.

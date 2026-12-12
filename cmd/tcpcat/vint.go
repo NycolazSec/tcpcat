@@ -10,13 +10,15 @@ import (
 
 // tcpcat vint: Vint, the network and security assistant trained for
 // tcpcat, as a tcpcat command. Vint is a separate program (a small language
-// model in Python, with its own weights), installed only by those who want
-// it: tcpcat finds it and hands it the terminal, every argument passed on
-// as is (tcpcat vint --web, tcpcat vint "c'est quoi un SYN flood ?").
+// model in Python, with its own weights): tcpcat finds it and hands it the
+// terminal, every argument passed on as is (tcpcat vint --web,
+// tcpcat vint "c'est quoi un SYN flood ?").
 //
-// It is looked up in $TCPCAT_VINT, then as vint on the PATH.
+// It is looked up in $TCPCAT_VINT, then as vint on the PATH. Vint is not
+// released yet: it will be once it has learned from answers written by
+// people (vintData).
 
-const vintInstall = "pipx install 'vint[mlx] @ git+https://github.com/NycolazSec/vint'"
+const vintData = "https://github.com/NycolazSec/vint-data"
 
 func runVint(args []string) int {
 	lang := defaultLang()
@@ -30,8 +32,8 @@ func runVint(args []string) int {
 	path, err := findVint()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, msg(lang,
-			"tcpcat vint: Vint is not installed. Vint is tcpcat's assistant, a small language model that answers network and security questions; it is a separate download.\n  Install: "+vintInstall+"\n  Or point TCPCAT_VINT to the vint program.",
-			"tcpcat vint : Vint n'est pas installé. Vint est l'assistant de tcpcat, un petit modèle de langage qui répond aux questions de réseau et de sécurité ; il s'installe à part.\n  Installation : "+vintInstall+"\n  Ou indiquez le programme vint dans TCPCAT_VINT."))
+			"tcpcat vint: Vint is not installed. Vint is tcpcat's assistant, a small language model that answers network and security questions. It is not released yet: it will be once it has learned from answers written by people.\n  Help write them: "+vintData+"\n  If you have the vint program, point TCPCAT_VINT to it.",
+			"tcpcat vint : Vint n'est pas installé. Vint est l'assistant de tcpcat, un petit modèle de langage qui répond aux questions de réseau et de sécurité. Il n'est pas encore publié : il le sera quand il aura appris sur des réponses écrites par des humains.\n  Aidez à les écrire : "+vintData+"\n  Si vous avez le programme vint, indiquez-le dans TCPCAT_VINT."))
 		return 2
 	}
 	cmd := exec.Command(path, args...)
