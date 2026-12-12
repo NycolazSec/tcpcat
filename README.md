@@ -1,25 +1,33 @@
-# tcpcat — know what your servers expose
-
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/tcpcat-logo-white.png">
-  <img src="docs/assets/brand/tcpcat-logo.png" alt="tcpcat" width="300">
-</picture>
+<a href="https://tcpcat.io"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-dark.svg">
+  <img src="docs/assets/readme/hero-light.svg" width="100%" alt="tcpcat: know what your servers expose. See what is reachable, decide what should be, prove it is fixed.">
+</picture></a>
 
-*See what is reachable · decide what should be · prove it is fixed*
+<p>
+<a href="https://github.com/NycolazSec/tcpcat/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/NycolazSec/tcpcat/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b1424"></a>
+<a href="https://scorecard.dev/viewer/?uri=github.com/NycolazSec/tcpcat"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/NycolazSec/tcpcat?style=flat-square&label=OpenSSF%20Scorecard&labelColor=0b1424"></a>
+<a href="https://www.bestpractices.dev/projects/14561"><img alt="OpenSSF Best Practices" src="https://img.shields.io/cii/level/14561?style=flat-square&label=OpenSSF%20Best%20Practices&labelColor=0b1424"></a>
+<a href="https://pkg.go.dev/github.com/NycolazSec/tcpcat"><img alt="Go Reference" src="https://img.shields.io/badge/go.dev-reference-1f4fd1?style=flat-square&logo=go&logoColor=white&labelColor=0b1424"></a>
+<a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1f4fd1?style=flat-square&labelColor=0b1424"></a>
+<br>
+<a href="https://github.com/NycolazSec/tcpcat/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/NycolazSec/tcpcat?style=flat-square&label=release&color=1f4fd1&labelColor=0b1424"></a>
+<a href="https://github.com/NycolazSec/homebrew-tap"><img alt="Homebrew" src="https://img.shields.io/badge/brew-nycolazsec%2Ftap-1f4fd1?style=flat-square&logo=homebrew&logoColor=white&labelColor=0b1424"></a>
+<a href="https://github.com/NycolazSec/tcpcat/pkgs/container/tcpcat"><img alt="Container image" src="https://img.shields.io/badge/ghcr.io-nycolazsec%2Ftcpcat-1f4fd1?style=flat-square&logo=docker&logoColor=white&labelColor=0b1424"></a>
+<a href="https://blackarch.org/scanner.html"><img alt="BlackArch" src="https://img.shields.io/badge/BlackArch-packaged-1f4fd1?style=flat-square&logo=archlinux&logoColor=white&labelColor=0b1424"></a>
+<a href="#from-an-ai-assistant-tcpcat-as-an-mcp-server-tcpcat-mcp"><img alt="Official MCP Registry" src="https://img.shields.io/badge/MCP%20Registry-listed-1f4fd1?style=flat-square&labelColor=0b1424"></a>
+<a href="https://glama.ai/mcp/servers/NycolazSec/tcpcat"><img alt="Glama" src="https://img.shields.io/badge/Glama-listed-1f4fd1?style=flat-square&labelColor=0b1424"></a>
+<br>
+<a href="https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue"><img alt="Good first issues" src="https://img.shields.io/github/issues/NycolazSec/tcpcat/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=1f4fd1&labelColor=0b1424"></a>
+<a href="https://github.com/NycolazSec/tcpcat/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/NycolazSec/tcpcat?style=flat-square&color=1f4fd1&labelColor=0b1424"></a>
+<a href="https://github.com/NycolazSec/tcpcat-scripts"><img alt="WASM dissector hub" src="https://img.shields.io/badge/WASM%20dissectors-hub-1f4fd1?style=flat-square&logo=webassembly&logoColor=white&labelColor=0b1424"></a>
+<a href="https://discord.gg/syn"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white&labelColor=0b1424"></a>
+<a href="https://hub.xerj.org/contributors/NycolazSec"><img alt="XERJ Corpus Hub contributor" src="https://hub.xerj.org/contributors/NycolazSec/badge.svg"></a>
+</p>
 
-[![CI](https://github.com/NycolazSec/tcpcat/actions/workflows/ci.yml/badge.svg)](https://github.com/NycolazSec/tcpcat/actions/workflows/ci.yml)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14561/badge)](https://www.bestpractices.dev/projects/14561)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/NycolazSec/tcpcat/badge)](https://scorecard.dev/viewer/?uri=github.com/NycolazSec/tcpcat)
-[![Go Reference](https://pkg.go.dev/badge/github.com/NycolazSec/tcpcat.svg)](https://pkg.go.dev/github.com/NycolazSec/tcpcat)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![Latest Release](https://img.shields.io/github/v/release/NycolazSec/tcpcat)](https://github.com/NycolazSec/tcpcat/releases)
-[![Good first issues](https://img.shields.io/github/issues/NycolazSec/tcpcat/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue)
-[![WASM dissector hub](https://img.shields.io/badge/WASM%20dissectors-hub-3ddc84?logo=webassembly&logoColor=white)](https://github.com/NycolazSec/tcpcat-scripts)
-[![BlackArch](https://img.shields.io/badge/BlackArch-packaged-1793d1?logo=archlinux&logoColor=white)](https://blackarch.org/scanner.html)
-[![Discord](https://img.shields.io/badge/Discord-Rejoindre-5865F2?logo=discord&logoColor=white)](https://discord.gg/syn)
-[![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/NycolazSec/badge.svg)](https://hub.xerj.org/contributors/NycolazSec)
+<p><a href="#quick-start"><b>Quick start</b></a> · <a href="#features"><b>Features</b></a> · <a href="#how-tcpcat-compares"><b>How it compares</b></a> · <a href="#plain-language-verdicts-with-tcpcats-ai---ai"><b>tcpcat's AI</b></a> · <a href="#from-an-ai-assistant-tcpcat-as-an-mcp-server-tcpcat-mcp"><b>MCP server</b></a> · <a href="#cli-reference"><b>CLI reference</b></a> · <a href="#contributing"><b>Contributing</b></a></p>
+
 </div>
 
 **tcpcat looks at your servers from the outside, the way an attacker would. It
@@ -35,6 +43,7 @@ responsible for.
 
 <!-- Regenerate this demo with: vhs docs/demo.tape  (see docs/demo.tape) -->
 
+> [!TIP]
 > **Want to help?** Teach tcpcat's AI a service you run (Jellyfin, Home
 > Assistant, Proxmox, a game server…) in about ten minutes, or
 > [translate it into your language](https://github.com/NycolazSec/tcpcat/issues/96):
@@ -50,15 +59,79 @@ then tells you what to do about it.
 
 ### What it does, in three steps
 
-| Step | What you get | Command |
-|---|---|---|
-| **1. See** | The open ports, the service and version behind each one, and the vulnerabilities that really apply to it. For Debian and Ubuntu packages, they are checked against the distribution's own patches, not just the version number. | `tcpcat -sV --exploit-intel <host>` |
-| **2. Decide** | You write down what should be reachable, and from where, in a short YAML file. tcpcat checks reality against it and fails your CI on the first gap. | `tcpcat policy check exposure.yaml --from internet` |
-| **3. Prove** | A signed record of every finding, a replay that confirms each fix, and an alert when a new port or CVE appears. | `--evidence`, `tcpcat replay`, `--baseline` |
+<table>
+<tr>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-see.svg" width="44" height="44" alt=""><br>
+<b>1. See</b><br>
+The open ports, the service and version behind each one, and the vulnerabilities that really apply to it. For Debian and Ubuntu packages, they are checked against the distribution's own patches, not just the version number.<br><br>
+<code>tcpcat -sV --exploit-intel &lt;host&gt;</code>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-decide.svg" width="44" height="44" alt=""><br>
+<b>2. Decide</b><br>
+You write down what should be reachable, and from where, in a short YAML file. tcpcat checks reality against it and fails your CI on the first gap.<br><br>
+<code>tcpcat policy check exposure.yaml</code>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-prove.svg" width="44" height="44" alt=""><br>
+<b>3. Prove</b><br>
+A signed record of every finding, a replay that confirms each fix, and an alert when a new port or CVE appears.<br><br>
+<code>--evidence</code> <code>tcpcat replay</code>
+</td>
+</tr>
+</table>
 
 **Who it is for:** system administrators, DevOps and hosting teams, and small
 companies without a security team. Penetration testers can use it too, with
 written authorization.
+
+## Features
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-engine.svg" width="44" height="44" alt=""><br>
+<b>A complete scanner</b><br>
+SYN, connect and UDP scans, service, version and OS detection, and an eBPF/AF_XDP engine for large ranges on Linux.<br><br>
+<code>-sS</code> <code>-sU</code> <code>-sV</code> <code>--ebpf</code>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-ai.svg" width="44" height="44" alt=""><br>
+<b>An AI that explains</b><br>
+For each open port: what it is, why it matters, how to close it. It runs on your machine, with no cloud call, in English, French, Spanish, Bengali and Japanese.<br><br>
+<code>--ai</code> <code>--ai-deep</code>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-vulns.svg" width="44" height="44" alt=""><br>
+<b>Vulnerabilities that apply</b><br>
+CVEs from OSV and Vulners, checked against Debian and Ubuntu patches, with CISA KEV and EPSS to show what is exploited for real.<br><br>
+<code>--exploit-intel</code>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-alerts.svg" width="44" height="44" alt=""><br>
+<b>Alerts on change</b><br>
+Scheduled runs compare with the previous one and alert you when a new port or CVE appears.<br><br>
+<code>--baseline</code> <code>--notify-webhook</code>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-mcp.svg" width="44" height="44" alt=""><br>
+<b>For AI assistants</b><br>
+Claude Code, Cursor or any MCP client can scan the hosts you allow, and nothing else. Listed in the official MCP Registry.<br><br>
+<code>tcpcat mcp --allow &lt;hosts&gt;</code>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/readme/icon-aistack.svg" width="44" height="44" alt=""><br>
+<b>Self-hosted AI checks</b><br>
+Finds the Ollama, Open WebUI, ComfyUI, vLLM and MCP servers that anyone can use, and says how to close them.<br><br>
+<code>--profile ai</code>
+</td>
+</tr>
+</table>
+
+The full list is under [Core Capabilities](#core-capabilities).
 
 ## Quick start
 
@@ -1054,3 +1127,20 @@ Versions up to and including **v1.4.1** were released under the Apache License
 2.0 ([LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt)) and remain available
 under those terms. Versions after v1.4.1 up to and including v1.10.0 were also
 offered under a commercial license, which is no longer offered.
+
+<br>
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/footer-dark.svg">
+  <img src="docs/assets/readme/footer-light.svg" width="100%" alt="">
+</picture>
+
+<a href="https://tcpcat.io">tcpcat.io</a> ·
+<a href="https://github.com/NycolazSec/tcpcat/releases">Releases</a> ·
+<a href="CHANGELOG.md">Changelog</a> ·
+<a href="SECURITY.md">Security policy</a> ·
+<a href="https://discord.gg/syn">Discord</a>
+
+</div>

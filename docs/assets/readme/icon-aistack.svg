@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Self-hosted AI">
+<title>Self-hosted AI</title>
+<rect x="1" y="1" width="62" height="62" rx="15" fill="#0b1424" stroke="#22324f" stroke-width="1.5"/>
+<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M32 16 L46 23 L32 30 L18 23 Z" stroke="#e8edf5"/><path d="M18 31 L32 38 L46 31" stroke="#a9b6c9"/><path d="M18 39 L32 46 L46 39" stroke="#4d7cf5"/>
+</g></svg>

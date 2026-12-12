@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Vulnerabilities">
+<title>Vulnerabilities</title>
+<rect x="1" y="1" width="62" height="62" rx="15" fill="#0b1424" stroke="#22324f" stroke-width="1.5"/>
+<g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M32 15 L48.5 45 H15.5 Z" stroke="#e8edf5"/><path d="M32 26 V35" stroke="#4d7cf5" stroke-width="3"/><circle cx="32" cy="40.5" r="1.9" fill="#4d7cf5" stroke="none"/>
+</g></svg>
