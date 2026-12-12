@@ -113,6 +113,9 @@ var probeNotes = []struct {
 	{regexp.MustCompile(`^no authentication: anyone can call its (\d+) tool\(s\)$`), "aucune authentification : n'importe qui peut appeler ses $1 outil(s)"},
 	{regexp.MustCompile(`^no authentication: anyone can connect$`), "aucune authentification : n'importe qui peut se connecter"},
 	{regexp.MustCompile(`^no authentication: anyone can connect \(old SSE transport\)$`), "aucune authentification : n'importe qui peut se connecter (ancien transport SSE)"},
+	{regexp.MustCompile(`^no authentication: anyone can read its (\d+) collection\(s\)$`), "aucune authentification : n'importe qui peut lire ses $1 collection(s)"},
+	{regexp.MustCompile(`^no authentication: anyone can see its nodes, their addresses and versions$`), "aucune authentification : n'importe qui voit ses nœuds, leurs adresses et leurs versions"},
+	{regexp.MustCompile(`^agent card declares no authentication for its (\d+) skill\(s\)$`), "sa fiche d'agent ne déclare aucune authentification pour ses $1 compétence(s)"},
 }
 
 // localNote translates one of the probes' warnings.

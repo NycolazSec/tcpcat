@@ -1222,6 +1222,93 @@ services:
     hint:
       en: Limit it to the clients that need it if you can, keep its MCP SDK up to date, and check that it only accepts tokens issued for it (their audience).
       fr: Limitez-le aux clients qui en ont besoin si possible, tenez son SDK MCP à jour, et vérifiez qu'il n'accepte que les jetons émis pour lui (leur audience).
+  # Vector databases: they hold the text of the documents an AI app searches
+  # (RAG) and its embeddings. -sV names them from their own answers and only
+  # states open access it proved (internal/service/aistack.go).
+  - id: vector-db
+    abstract: true
+    http: true
+    category: ai
+    exposure: private
+    risk: high
+    why:
+      en: It holds the documents your AI apps search, as text and embeddings; without a key, anyone who reaches it can read, change or delete them.
+      fr: "Elle contient les documents que vos applications d'IA consultent, en texte et en vecteurs : sans clé, quiconque la joint peut les lire, les modifier ou les effacer."
+  - id: qdrant
+    name: Qdrant
+    parent: vector-db
+    ports: [6333, 6334]
+    products: [qdrant]
+    what:
+      en: Vector database (REST on 6333, gRPC on 6334).
+      fr: Base de données vectorielle (REST sur 6333, gRPC sur 6334).
+    hint:
+      en: Set an API key (QDRANT__SERVICE__API_KEY, plus a read-only key if you need one) and keep 6333 and 6334 behind a firewall; the key travels in clear text unless TLS is on.
+      fr: Définissez une clé d'API (QDRANT__SERVICE__API_KEY, et une clé en lecture seule si besoin) et gardez 6333 et 6334 derrière un pare-feu ; la clé circule en clair tant que TLS n'est pas activé.
+  - id: chroma
+    name: Chroma
+    parent: vector-db
+    products: [chroma]
+    what:
+      en: Vector database (the Chroma server).
+      fr: Base de données vectorielle (le serveur Chroma).
+    hint:
+      en: Keep it on 127.0.0.1 or a private network, or put a reverse proxy that requires a login in front of it; the Chroma server has no login of its own.
+      fr: Gardez-la sur 127.0.0.1 ou un réseau privé, ou placez devant un reverse proxy qui exige une connexion ; le serveur Chroma n'a pas de connexion à lui.
+  - id: weaviate
+    name: Weaviate
+    parent: vector-db
+    products: [weaviate]
+    what:
+      en: Vector database.
+      fr: Base de données vectorielle.
+    hint:
+      en: Turn anonymous access off (AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=false) and API keys on (AUTHENTICATION_APIKEY_ENABLED=true), and keep its HTTP and gRPC ports behind a firewall.
+      fr: Désactivez l'accès anonyme (AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=false), activez les clés d'API (AUTHENTICATION_APIKEY_ENABLED=true), et gardez ses ports HTTP et gRPC derrière un pare-feu.
+  - id: milvus
+    name: Milvus
+    parent: vector-db
+    ports: [19530]
+    products: [milvus]
+    what:
+      en: Vector database (API on 19530, management and metrics on 9091).
+      fr: Base de données vectorielle (API sur 19530, administration et métriques sur 9091).
+    hint:
+      en: Turn authorization on (common.security.authorizationEnabled true), change the root user's default password, and keep 19530 and 9091 off the internet.
+      fr: Activez l'autorisation (common.security.authorizationEnabled à true), changez le mot de passe par défaut de l'utilisateur root, et gardez 19530 et 9091 hors d'internet.
+  - id: litellm
+    http: true
+    name: LiteLLM
+    category: ai
+    products: [litellm]
+    exposure: restricted
+    risk: high
+    what:
+      en: Gateway to AI models (one OpenAI-style API in front of many providers).
+      fr: Passerelle vers des modèles d'IA (une seule API façon OpenAI devant plusieurs fournisseurs).
+    why:
+      en: It holds the keys of your paid AI accounts; without a master key, anyone who reaches it spends them.
+      fr: "Elle détient les clés de vos comptes d'IA payants : sans clé maîtresse, quiconque la joint les dépense."
+    hint:
+      en: Set LITELLM_MASTER_KEY, hand out virtual keys with budgets, never start it with LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY, and limit its port to the apps that use it.
+      fr: Définissez LITELLM_MASTER_KEY, distribuez des clés virtuelles avec un budget, ne la lancez jamais avec LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY, et limitez son port aux applications qui s'en servent.
+  - id: a2a-agent
+    http: true
+    name: A2A agent
+    name_fr: Agent A2A
+    category: ai
+    products: [a2a-agent]
+    exposure: restricted
+    risk: medium
+    what:
+      en: AI agent that other agents call (Agent2Agent protocol); its agent card lists its skills.
+      fr: Agent d'IA que d'autres agents appellent (protocole Agent2Agent) ; sa fiche d'agent liste ses compétences.
+    why:
+      en: Its skills act on its behalf (tools, data, paid models), for anyone who can call it; its card says whether callers must authenticate, and the agent must then enforce it.
+      fr: "Ses compétences agissent en son nom (outils, données, modèles payants), pour quiconque peut l'appeler ; sa fiche dit si les appelants doivent s'authentifier, et l'agent doit ensuite l'exiger."
+    hint:
+      en: Declare securitySchemes in the agent card, enforce them on every request, and keep agents that only talk to each other on a private network.
+      fr: Déclarez des securitySchemes dans la fiche d'agent, appliquez-les à chaque requête, et gardez sur un réseau privé les agents qui ne parlent qu'entre eux.
   - id: minio
     name: MinIO
     parent: admin-web

@@ -102,8 +102,9 @@ Runs tcpcat as an MCP server on stdin/stdout, for AI assistants such as
 Claude, Cursor or any MCP client. Its tools:
 
   scan              what a host exposes, port by port, judged and explained
-  check_ai_stack    the same on the ports of Ollama, Open WebUI, ComfyUI,
-                    vLLM, llama.cpp and MCP servers
+  check_ai_stack    the same on the ports of the self-hosted AI stack:
+                    Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, LiteLLM,
+                    vector databases, MCP servers and A2A agents
   explain_service   what a service or port is, and whether it should be
                     reachable from the internet (offline)
   identify_banner   which service a banner comes from (offline)
@@ -182,9 +183,10 @@ func (t *mcpTools) server() *mcp.Server {
 		Name:  "check_ai_stack",
 		Title: "Check a host's self-hosted AI services",
 		Description: "Scans the ports of the self-hosted AI stack (" + config.AIDefaultPorts + ") and recognizes Ollama, " +
-			"Open WebUI, ComfyUI, vLLM, llama.cpp, other OpenAI-compatible APIs and MCP servers, with what their answers " +
-			"prove: models anyone can use, an Open WebUI with login off or no admin yet, an MCP server whose tools anyone " +
-			"can call. " + scope,
+			"Open WebUI, ComfyUI, vLLM, llama.cpp, other OpenAI-compatible APIs, LiteLLM, the vector databases Qdrant, " +
+			"Chroma, Weaviate and Milvus, MCP servers and A2A agents, with what their answers prove: models anyone can " +
+			"use, an Open WebUI with login off or no admin yet, collections anyone can read, an MCP server whose tools " +
+			"anyone can call, an agent card that declares no authentication. " + scope,
 		Annotations: scanning,
 	}, t.checkAIStack)
 	mcp.AddTool(s, &mcp.Tool{
