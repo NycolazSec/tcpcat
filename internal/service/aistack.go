@@ -16,21 +16,37 @@ import (
 )
 
 // The self-hosted AI stack: model servers (Ollama, vLLM, llama.cpp and any
-// other OpenAI-compatible API), the web interfaces in front of them (Open
-// WebUI, ComfyUI) and MCP servers, which give AI agents tools. Most of them
-// have no login, or none until someone sets one up, and tens of thousands
-// answer anyone on the internet. Behind every port that answers HTTP, -sV
-// asks a few questions that change nothing on the server:
+// other OpenAI-compatible API), the gateways and web interfaces in front of
+// them (LiteLLM, Open WebUI, ComfyUI), the vector databases that hold the
+// documents they search (Qdrant, Chroma, Weaviate, Milvus), MCP servers,
+// which give AI agents tools, and agents that take tasks from other agents
+// (A2A). Most of them have no login, or none until someone sets one up, and
+// tens of thousands answer anyone on the internet. Behind every port that
+// answers HTTP, -sV asks a few questions that change nothing on the server:
 //
-//	GET  /              the page: "Ollama is running", Open WebUI, ComfyUI
+//	GET  /              the page: "Ollama is running", Open WebUI, ComfyUI,
+//	                    LiteLLM, Qdrant's and Weaviate's own answers
 //	GET  /api/version   Ollama's version; /api/tags, its models
 //	GET  /api/config    Open WebUI: its version, whether login is on, whether
 //	                    an administrator exists yet, whether sign-up is open
 //	GET  /system_stats  ComfyUI's version
-//	GET  /v1/models     an OpenAI-compatible API that answers without a key
+//	GET  /v1/models     an OpenAI-compatible API (or LiteLLM) that answers
+//	                    without a key
+//	GET  /collections   Qdrant's collections, listed without an API key
+//	GET  /v1/meta       Weaviate's version; /v1/schema, its collections
 //	POST /mcp           an MCP server: server/discover (MCP 2026-07-28), or
 //	                    initialize for older servers, then tools/list
 //	GET  /sse           an MCP server on the older HTTP+SSE transport
+//	GET  /.well-known/agent-card.json
+//	                    an A2A agent's card: its skills, and whether it
+//	                    declares any authentication
+//
+// When the page itself is a 404, two more: Chroma's heartbeat and count of
+// collections (/api/v2, or /api/v1 before Chroma 1.0), and Milvus's list of
+// collections (POST /v2/vectordb/collections/list, the same call as its
+// SDKs make to list them) or, on its management port, its cluster info.
+// Milvus with authorization on answers its own 401 to every path, the page
+// included, and is asked the same.
 //
 // An answer only counts when it has the product's own shape (its JSON
 // fields, not just a 200), so a site that answers 200 to every path is not
@@ -88,6 +104,23 @@ func probeAIStack(ip string, port int, hostname string, timeout time.Duration, u
 		if info, ok := c.comfyUI(); ok {
 			return info, true
 		}
+	case strings.Contains(page, "LiteLLM"):
+		if info, ok := c.liteLLM(); ok {
+			return info, true
+		}
+	case strings.Contains(page, "qdrant"):
+		if info, ok := c.qdrant(root.body); ok {
+			return info, true
+		}
+	case strings.Contains(page, "weaviate.io"):
+		if info, ok := c.weaviate(); ok {
+			return info, true
+		}
+	case root.status == http.StatusUnauthorized && strings.Contains(page, "user hasn't authenticated"):
+		// Milvus with authorization on: the same 401 on every path.
+		if info, ok := c.milvus(); ok {
+			return info, true
+		}
 	}
 	// The other questions do not depend on each other: ask them at once, so
 	// a web port that is none of these costs about one round trip more.
@@ -95,6 +128,11 @@ func probeAIStack(ip string, port int, hostname string, timeout time.Duration, u
 		c.openAIModels,
 		func() (ServiceInfo, bool) { return c.mcpStreamable("/mcp") },
 		func() (ServiceInfo, bool) { return c.mcpSSE("/sse") },
+		c.a2aAgent,
+	}
+	if root.status == http.StatusNotFound {
+		// Chroma and Milvus have no page of their own.
+		checks = append(checks, c.chroma, c.milvus)
 	}
 	type answer struct {
 		info ServiceInfo
@@ -220,6 +258,216 @@ func (c *aiClient) openAIModels() (ServiceInfo, bool) {
 		}
 	}
 	info.Findings = []string{fmt.Sprintf("no API key: anyone can use its %d model(s)", len(*list.Data))}
+	return info, true
+}
+
+// --------------------------------------------------- gateways and databases
+
+// liteLLM is the LiteLLM proxy, a gateway that holds the API keys of the
+// model providers behind it. Its page says "LiteLLM", its liveness check
+// "I'm alive!"; /v1/models then answers only with its master key or a
+// virtual key, unless it was started without one.
+func (c *aiClient) liteLLM() (ServiceInfo, bool) {
+	var alive string
+	if !c.getJSON("/health/liveliness", &alive) || alive != "I'm alive!" {
+		return ServiceInfo{}, false
+	}
+	info := ServiceInfo{Name: "litellm"}
+	if n, ok := c.modelList(); ok {
+		info.Findings = []string{fmt.Sprintf("no API key: anyone can use its %d model(s)", n)}
+	}
+	return info, true
+}
+
+// modelList counts the models an OpenAI-compatible /v1/models lists to
+// anyone.
+func (c *aiClient) modelList() (int, bool) {
+	var list struct {
+		Object string             `json:"object"`
+		Data   *[]json.RawMessage `json:"data"`
+	}
+	if !c.getJSON("/v1/models", &list) || list.Object != "list" || list.Data == nil {
+		return 0, false
+	}
+	return len(*list.Data), true
+}
+
+// qdrant reads Qdrant's own answer to GET / (its title and version), which
+// it gives with or without an API key, then asks for its collections, which
+// it lists only without one.
+func (c *aiClient) qdrant(page []byte) (ServiceInfo, bool) {
+	var root struct {
+		Title   string `json:"title"`
+		Version string `json:"version"`
+	}
+	if json.Unmarshal(page, &root) != nil || !strings.HasPrefix(root.Title, "qdrant") {
+		return ServiceInfo{}, false
+	}
+	info := ServiceInfo{Name: "qdrant", Version: clean(root.Version)}
+	var list struct {
+		Result *struct {
+			Collections *[]json.RawMessage `json:"collections"`
+		} `json:"result"`
+	}
+	if c.getJSON("/collections", &list) && list.Result != nil && list.Result.Collections != nil {
+		info.Findings = []string{collectionsOpen(len(*list.Result.Collections))}
+	}
+	return info, true
+}
+
+// weaviate answers /v1/meta (its version) to anyone while anonymous access
+// is on, its default, and a 401 that says so once it is off.
+func (c *aiClient) weaviate() (ServiceInfo, bool) {
+	r, err := c.get("/v1/meta")
+	if err != nil {
+		return ServiceInfo{}, false
+	}
+	if r.status == http.StatusUnauthorized && bytes.Contains(r.body, []byte("anonymous access not enabled")) {
+		return ServiceInfo{Name: "weaviate"}, true
+	}
+	var meta struct {
+		Hostname *string `json:"hostname"`
+		Version  string  `json:"version"`
+	}
+	if r.status != http.StatusOK || json.Unmarshal(r.body, &meta) != nil || meta.Hostname == nil {
+		return ServiceInfo{}, false
+	}
+	info := ServiceInfo{Name: "weaviate", Version: clean(meta.Version)}
+	var schema struct {
+		Classes *[]json.RawMessage `json:"classes"`
+	}
+	if c.getJSON("/v1/schema", &schema) && schema.Classes != nil {
+		info.Findings = []string{collectionsOpen(len(*schema.Classes))}
+	}
+	return info, true
+}
+
+// chroma finds Chroma by its heartbeat: /api/v2 since Chroma 1.0, /api/v1
+// before (1.0 answers 410 there).
+func (c *aiClient) chroma() (ServiceInfo, bool) {
+	for _, api := range []string{"/api/v2", "/api/v1"} {
+		var beat map[string]json.RawMessage
+		if !c.getJSON(api+"/heartbeat", &beat) || beat["nanosecond heartbeat"] == nil {
+			continue
+		}
+		info := ServiceInfo{Name: "chroma"}
+		var version string
+		if c.getJSON(api+"/version", &version) {
+			info.Version = clean(version)
+		}
+		n, ok := 0, false
+		if api == "/api/v2" {
+			ok = c.getJSON(api+"/tenants/default_tenant/databases/default_database/collections_count", &n)
+		} else {
+			var list []json.RawMessage
+			if ok = c.getJSON(api+"/collections", &list); ok {
+				n = len(list)
+			}
+		}
+		if ok {
+			info.Findings = []string{collectionsOpen(n)}
+		}
+		return info, true
+	}
+	return ServiceInfo{}, false
+}
+
+// milvus asks Milvus's RESTful API for its collections. Without
+// authorization (common.security.authorizationEnabled, off by default) it
+// lists them; with it, it answers code 1800. On the management port (9091),
+// its cluster info shows the nodes, their addresses and its version.
+func (c *aiClient) milvus() (ServiceInfo, bool) {
+	var res struct {
+		Code *int               `json:"code"`
+		Data *[]json.RawMessage `json:"data"`
+	}
+	r, err := c.do(http.MethodPost, "/v2/vectordb/collections/list", []byte("{}"), nil)
+	if err == nil && json.Unmarshal(r.body, &res) == nil && res.Code != nil {
+		switch {
+		case *res.Code == 0 && res.Data != nil:
+			return ServiceInfo{Name: "milvus", Findings: []string{collectionsOpen(len(*res.Data))}}, true
+		case *res.Code == milvusUnauthenticated:
+			return ServiceInfo{Name: "milvus"}, true
+		}
+	}
+	r, err = c.get("/api/v1/_cluster/info")
+	if err != nil {
+		return ServiceInfo{}, false
+	}
+	var cluster struct {
+		Code  *int `json:"code"`
+		Nodes *[]struct {
+			Infos struct {
+				System struct {
+					Build string `json:"build_version"`
+				} `json:"system_info"`
+			} `json:"infos"`
+		} `json:"nodes_info"`
+	}
+	if json.Unmarshal(r.body, &cluster) != nil {
+		return ServiceInfo{}, false
+	}
+	if cluster.Code != nil && *cluster.Code == milvusUnauthenticated {
+		return ServiceInfo{Name: "milvus"}, true
+	}
+	if r.status != http.StatusOK || cluster.Nodes == nil || len(*cluster.Nodes) == 0 {
+		return ServiceInfo{}, false
+	}
+	info := ServiceInfo{Name: "milvus", Findings: []string{
+		"no authentication: anyone can see its nodes, their addresses and versions"}}
+	// "3.0-20261127-8847de5afda": the release, then the build.
+	if b := (*cluster.Nodes)[0].Infos.System.Build; b != "" {
+		info.Version = clean(strings.SplitN(b, "-", 2)[0])
+	}
+	return info, true
+}
+
+// milvusUnauthenticated is Milvus's "user hasn't authenticated".
+const milvusUnauthenticated = 1800
+
+// collectionsOpen is the finding of a vector database that listed its
+// collections to a client with no key.
+func collectionsOpen(n int) string {
+	return fmt.Sprintf("no authentication: anyone can read its %d collection(s)", n)
+}
+
+// a2aCard holds the fields of an A2A agent card that tcpcat reads.
+type a2aCard struct {
+	Name            string                     `json:"name"`
+	Version         string                     `json:"version"`
+	Skills          *[]json.RawMessage         `json:"skills"`
+	Capabilities    *json.RawMessage           `json:"capabilities"`
+	SecuritySchemes map[string]json.RawMessage `json:"securitySchemes"`
+	Security        []json.RawMessage          `json:"security"`
+	Requirements    []json.RawMessage          `json:"securityRequirements"`
+	// Authentication is how cards declared it before A2A 0.2.
+	Authentication json.RawMessage `json:"authentication"`
+}
+
+// a2aAgent reads an A2A agent's card, published at a well-known path for
+// other agents to discover: /.well-known/agent-card.json, or agent.json
+// before A2A 0.3. The card is public by design; what matters is whether it
+// declares how callers must authenticate (securitySchemes). tcpcat sends
+// the agent no task, so it only reports what the card declares.
+func (c *aiClient) a2aAgent() (ServiceInfo, bool) {
+	var card a2aCard
+	found := false
+	for _, path := range []string{"/.well-known/agent-card.json", "/.well-known/agent.json"} {
+		card = a2aCard{}
+		if c.getJSON(path, &card) && card.Name != "" && card.Skills != nil && card.Capabilities != nil {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return ServiceInfo{}, false
+	}
+	info := ServiceInfo{Name: "a2a-agent", Banner: clean(strings.TrimSpace(card.Name + " " + card.Version))}
+	auth := len(card.SecuritySchemes) > 0 || len(card.Security) > 0 || len(card.Requirements) > 0 ||
+		len(card.Authentication) > 0 && string(card.Authentication) != "null"
+	if !auth {
+		info.Findings = []string{fmt.Sprintf("agent card declares no authentication for its %d skill(s)", len(*card.Skills))}
+	}
 	return info, true
 }
 

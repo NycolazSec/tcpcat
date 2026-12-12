@@ -137,7 +137,7 @@ func main() {
 	}
 
 	if opts.Profile == "ai" {
-		fmt.Printf("%s[*] Profile: ai active -- -sV on; every port that answers HTTP is asked whether it is Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, an OpenAI-compatible API or an MCP server.%s\n",
+		fmt.Printf("%s[*] Profile: ai active -- -sV on; every port that answers HTTP is asked whether it is Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, an OpenAI-compatible API, LiteLLM, a vector database (Qdrant, Chroma, Weaviate, Milvus), an MCP server or an A2A agent.%s\n",
 			config.Gray, config.Reset)
 	}
 

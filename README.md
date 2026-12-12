@@ -244,7 +244,7 @@ tcpcat is **free and open-source software under the AGPL-3.0**, maintained by Ni
 - Vulnerability correlation (OSV, Vulners, offline database). Debian and Ubuntu packages are checked against the distribution's own fixes, and `--exploit-intel` adds CISA KEV and EPSS to show what is exploited for real
 - The program behind each port: process, systemd unit, Docker container or Kubernetes pod (`tcpcat inventory` + `tcpcat explain`)
 - Asynchronous DNS/mDNS/NetBIOS service discovery
-- The self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp and MCP servers, with what their answers prove (`--profile ai`)
+- The self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, LiteLLM, the vector databases (Qdrant, Chroma, Weaviate, Milvus), MCP servers and A2A agents, with what their answers prove (`--profile ai`)
 - From an AI assistant: `tcpcat mcp` lets Claude, Cursor or any MCP client scan the hosts you authorize and explain what they expose
 
 **2. Decide: what should be reachable**
@@ -417,21 +417,24 @@ sudo tcpcat \
 
 `safe-production` sets timing `-T 2`, limits scan traffic to 300 packets per second, enables service detection, and disables evasion, fragmentation, decoys, smart bypass, and unlimited concurrency. It is intended for approved production assessments; it does not replace written authorization or a documented maintenance window.
 
-### Self-hosted AI: Ollama, Open WebUI, ComfyUI, MCP servers (`--profile ai`)
+### Self-hosted AI: Ollama, Open WebUI, vector databases, MCP servers (`--profile ai`)
 
 Tens of thousands of Ollama servers, MCP servers and AI web interfaces answer
 anyone on the internet, most of them without a password. Ollama and ComfyUI
 have no login at all; vLLM and llama.cpp only ask for a key when started with
-`--api-key`; and an MCP server hands whoever reaches it the tools of an AI
-agent. Check yours:
+`--api-key`; a LiteLLM gateway without a master key spends your paid API
+keys for anyone; a vector database without a key (Qdrant, Weaviate and
+Milvus by default, Chroma always) gives away the documents your AI apps
+search; and an MCP server hands whoever reaches it the tools of an AI agent.
+Check yours:
 
 ```bash
 tcpcat --profile ai --ai myserver.example.com
 ```
 
 `--profile ai` turns on service detection and, when no ports are given, scans
-the ports this stack uses by default (80, 443, 1234, 3000, 4000, 7860, 8000,
-8080, 8188, 8443, 8888, 11434). On every port that answers HTTP, with or
+the ports this stack uses by default (80, 443, 1234, 3000, 4000, 6333, 7860,
+8000, 8080, 8188, 8443, 8888, 9091, 11434, 19530). On every port that answers HTTP, with or
 without the profile, `-sV` asks a few questions that change nothing on the
 server, and tcpcat only reports what the answers prove:
 
@@ -441,7 +444,13 @@ server, and tcpcat only reports what the answers prove:
 | Open WebUI | `/api/config` | login turned off, no account yet (the first to sign up becomes admin), or sign-up open to anyone |
 | ComfyUI | `/system_stats` | no login: anyone can run jobs and see the images |
 | vLLM, llama.cpp, other OpenAI-compatible APIs | `/v1/models` and its `owned_by` | the models answer without an API key |
+| LiteLLM | its page, `/health/liveliness` | `/v1/models` answers without its master key: anyone spends your provider keys |
+| Qdrant | its own answer to `/` (title and version) | `/collections` lists its collections without an API key |
+| Chroma | `/api/v2/heartbeat` (`/api/v1` before 1.0), `/api/v2/version` | anyone can count and read its collections |
+| Weaviate | its own answer to `/`, `/v1/meta` | anonymous access is on: `/v1/schema` lists its collections |
+| Milvus | `POST /v2/vectordb/collections/list` on 19530; `/api/v1/_cluster/info` on its management port, 9091 | authorization is off: its collections, or its nodes, addresses and version, to anyone |
 | MCP servers | `server/discover` (MCP 2026-07-28) or `initialize`, then `tools/list`; `/sse` for the older transport | anyone can connect and call its tools, or the server asks for OAuth authorization |
+| A2A agents | the agent card, `/.well-known/agent-card.json` (`agent.json` before A2A 0.3) | its skills, and whether the card declares any authentication (tcpcat sends the agent no task) |
 
 ```text
 [v] 203.0.113.10:8000 ─ SERVICE: mcp  | banner=[files 1.2.0]
@@ -449,7 +458,8 @@ server, and tcpcat only reports what the answers prove:
 ```
 
 With `--ai`, each one gets a verdict and a fix: `OLLAMA_HOST` on 127.0.0.1,
-`--api-key`, `ENABLE_SIGNUP=False`, an SSH tunnel or a VPN. A website is not
+`--api-key`, `ENABLE_SIGNUP=False`, `LITELLM_MASTER_KEY`, the database's API
+key or authorization setting, an SSH tunnel or a VPN. A website is not
 mistaken for one of them: an answer only counts when it has the product's own
 shape, not just a 200. Scan only servers you own or are authorized to test.
 
@@ -463,7 +473,7 @@ or "is my Ollama open to the internet?", and the assistant runs tcpcat.
 | Tool | What it does | Network |
 |---|---|---|
 | `scan` | what a host exposes, port by port: what answers, whether it should be reachable, why, and how to fix it, with the evidence | TCP connect scan of an authorized target |
-| `check_ai_stack` | the same on the ports of Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp and MCP servers | TCP connect scan of an authorized target |
+| `check_ai_stack` | the same on the ports of the self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, LiteLLM, vector databases, MCP servers, A2A agents | TCP connect scan of an authorized target |
 | `explain_service` | what a service or port is, and whether it should be reachable from the internet | none |
 | `identify_banner` | which service a banner comes from, with tcpcat's offline model | none |
 
@@ -772,7 +782,7 @@ pointed at an IPv6 target instead of silently misbehaving.
 ### Port Specification
 ```
 -p <list>             Explicit ports (e.g., 80,443,1000-2000); -p- or -p 1- for all 65,535
---top-ports <n>       First n of tcpcat's port list (up to 1,361): the ports most often open,
+--top-ports <n>       First n of tcpcat's port list (up to 1,370): the ports most often open,
                       every port the AI dictionary can judge, common service ports, then 1-1024
 --open                Filter results to established/open state only
 ```
@@ -936,7 +946,7 @@ Exit status: `0` compliant / all fixed, `1` violation / still reproducing, `2` u
 --exclude <list>            Comma-separated hosts, CIDRs, or names to leave out of the scan
 --profile safe-production   Apply conservative rate, timing, and non-evasive scan settings
 --profile ot                Gentle profile for fragile industrial/OT networks (PLC/RTU/ICS)
---profile ai                Check the self-hosted AI stack (Ollama, Open WebUI, ComfyUI, vLLM, MCP servers)
+--profile ai                Check the self-hosted AI stack (Ollama, Open WebUI, vLLM, vector databases, MCP)
 ```
 
 #### Config files

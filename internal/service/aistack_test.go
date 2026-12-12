@@ -15,9 +15,12 @@ import (
 // The answers below follow the products' own code: Ollama's server/routes.go,
 // Open WebUI's /api/config in backend/open_webui/main.py, ComfyUI's
 // /system_stats in server.py, vLLM's ModelCard (owned_by "vllm") and
-// llama.cpp's get_res_model_info (owned_by "llamacpp"), and the MCP
+// llama.cpp's get_res_model_info (owned_by "llamacpp"), the MCP
 // specification (2025-06-18 and 2026-07-28 Streamable HTTP, 2024-11-05
-// HTTP+SSE).
+// HTTP+SSE) and the A2A specification (the agent card). Those of LiteLLM,
+// Qdrant, Chroma, Weaviate and Milvus are what their official images
+// answered, with and without a key (LiteLLM, Qdrant 1.20, Chroma 1.0,
+// Weaviate 1.41, Milvus 3.0).
 
 // detect runs the whole service detection against srv, which listens on a
 // port tcpcat has no probe for, so the HTTP fallback and the AI checks run.
@@ -317,12 +320,14 @@ func TestWebsitesAreNotAIServices(t *testing.T) {
 		mu.Lock()
 		n := len(asked)
 		mu.Unlock()
-		// The detector's own GET, then /, /v1/models, /mcp and /sse. The
-		// page that names Open WebUI adds /api/config, and /mcp answered
-		// by a page rather than a 404 is asked a second time (initialize).
-		limit := 5
+		// The detector's own GET, then /, /v1/models, /mcp, /sse and the
+		// two places of an A2A agent card. A 404 page adds Chroma's two
+		// heartbeats and Milvus's two questions; the page that names Open
+		// WebUI adds /api/config, and /mcp answered by a page rather than a
+		// 404 is asked a second time (initialize).
+		limit := 11
 		if spa {
-			limit = 7
+			limit = 9
 		}
 		if n > limit {
 			t.Errorf("spa=%v: %d requests: %v", spa, n, asked)
@@ -345,5 +350,169 @@ func TestParseRPC(t *testing.T) {
 		if _, ok := parseRPC([]byte(tc.body)); ok != tc.ok {
 			t.Errorf("parseRPC(%q) = %v", tc.body, ok)
 		}
+	}
+}
+
+func TestLiteLLM(t *testing.T) {
+	page := `<!DOCTYPE html><html><head><title>LiteLLM API - Swagger UI</title></head><body><div id="swagger-ui"></div></body></html>`
+	open := httptest.NewServer(routes(map[string]string{
+		"/":                  page,
+		"/health/liveliness": `"I'm alive!"`,
+		"/v1/models":         `{"data":[{"id":"gpt-4o-mini","object":"model","created":1677610602,"owned_by":"openai"}],"object":"list"}`,
+	}))
+	defer open.Close()
+	wantAI(t, detect(t, open), "litellm", "", "no API key: anyone can use its 1 model(s)")
+
+	keyed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			_, _ = io.WriteString(w, page)
+		case "/health/liveliness":
+			_, _ = io.WriteString(w, `"I'm alive!"`)
+		default:
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"error":{"message":"Authentication Error, No api key passed in.","type":"auth_error","param":"None","code":"401"}}`)
+		}
+	}))
+	defer keyed.Close()
+	wantAI(t, detect(t, keyed), "litellm", "")
+}
+
+func TestQdrant(t *testing.T) {
+	root := `{"title":"qdrant - vector search engine","version":"1.20.3","commit":"6f3a0c9e"}`
+	open := httptest.NewServer(routes(map[string]string{
+		"/":            root,
+		"/collections": `{"result":{"collections":[{"name":"docs"},{"name":"tickets"}]},"status":"ok","time":0.000012}`,
+	}))
+	defer open.Close()
+	wantAI(t, detect(t, open), "qdrant", "1.20.3", "no authentication: anyone can read its 2 collection(s)")
+
+	keyed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, root)
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, "Must provide an API key or an Authorization bearer token")
+	}))
+	defer keyed.Close()
+	wantAI(t, detect(t, keyed), "qdrant", "1.20.3")
+}
+
+func TestChroma(t *testing.T) {
+	// Chroma 1.0 answers 404 with no body to / and 410 to /api/v1.
+	v2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v2/heartbeat":
+			_, _ = io.WriteString(w, `{"nanosecond heartbeat":1765546000000000000}`)
+		case "/api/v2/version":
+			_, _ = io.WriteString(w, `"1.0.0"`)
+		case "/api/v2/tenants/default_tenant/databases/default_database/collections_count":
+			_, _ = io.WriteString(w, `3`)
+		default:
+			if strings.HasPrefix(r.URL.Path, "/api/v1/") {
+				w.WriteHeader(http.StatusGone)
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer v2.Close()
+	wantAI(t, detect(t, v2), "chroma", "1.0.0", "no authentication: anyone can read its 3 collection(s)")
+
+	v1 := httptest.NewServer(routes(map[string]string{
+		"/api/v1/heartbeat":   `{"nanosecond heartbeat":1734000000000000000}`,
+		"/api/v1/version":     `"0.5.23"`,
+		"/api/v1/collections": `[{"name":"docs","id":"4b9d7e1a-0000-4000-8000-000000000001","metadata":null}]`,
+	}))
+	defer v1.Close()
+	wantAI(t, detect(t, v1), "chroma", "0.5.23", "no authentication: anyone can read its 1 collection(s)")
+}
+
+func TestWeaviate(t *testing.T) {
+	root := func(w http.ResponseWriter) {
+		w.Header().Set("Location", "/v1")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusMovedPermanently)
+		_, _ = io.WriteString(w, `{"links":{"href":"/v1","name":"api v1","documentationHref":"https://docs.weaviate.io/weaviate"}}`)
+	}
+	open := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			root(w)
+		case "/v1/meta":
+			_, _ = io.WriteString(w, `{"grpcMaxMessageSize":104858000,"hostname":"http://[::]:8080","modules":{},"version":"1.41.3"}`)
+		case "/v1/schema":
+			_, _ = io.WriteString(w, `{"classes":[{"class":"Docs","properties":[]}]}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer open.Close()
+	wantAI(t, detect(t, open), "weaviate", "1.41.3", "no authentication: anyone can read its 1 collection(s)")
+
+	keyed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			root(w)
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"code":401,"message":"anonymous access not enabled, please provide an auth scheme such as OIDC"}`)
+	}))
+	defer keyed.Close()
+	wantAI(t, detect(t, keyed), "weaviate", "")
+}
+
+func TestMilvus(t *testing.T) {
+	// Its RESTful API, on 19530, without authorization: Go's own 404 page.
+	open := httptest.NewServer(routes(map[string]string{
+		"/v2/vectordb/collections/list": `{"code":0,"data":["docs"]}`,
+	}))
+	defer open.Close()
+	wantAI(t, detect(t, open), "milvus", "", "no authentication: anyone can read its 1 collection(s)")
+
+	// With authorization on, every path answers the same 401.
+	authorized := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"code":1800,"message":"user hasn't authenticated"}`)
+	}))
+	defer authorized.Close()
+	wantAI(t, detect(t, authorized), "milvus", "")
+
+	// Its management port, 9091.
+	management := httptest.NewServer(routes(map[string]string{
+		"/healthz":              "OK",
+		"/api/v1/_cluster/info": `{"nodes_info":[{"identifier":1,"infos":{"has_error":false,"type":"proxy","system_info":{"ip":"10.0.0.5","build_version":"3.0-20261127-8847de5afda","deploy_mode":"STANDALONE"}}}]}`,
+	}))
+	defer management.Close()
+	wantAI(t, detect(t, management), "milvus", "3.0", "no authentication: anyone can see its nodes, their addresses and versions")
+}
+
+func TestA2AAgent(t *testing.T) {
+	card := `{"name":"Docs helper","description":"Answers questions about the docs","version":"0.4.1",` +
+		`"supportedInterfaces":[{"url":"https://agents.example.com/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],` +
+		`"capabilities":{"streaming":true},"defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],` +
+		`"skills":[{"id":"search","name":"Search the docs","description":"Search","tags":["docs"]},{"id":"summarize","name":"Summarize","description":"Summarize","tags":["docs"]}]%s}`
+	for _, tc := range []struct {
+		name, path, extra string
+		findings          []string
+	}{
+		{"open", "/.well-known/agent-card.json", "", []string{"agent card declares no authentication for its 2 skill(s)"}},
+		{"before A2A 0.3", "/.well-known/agent.json", "", []string{"agent card declares no authentication for its 2 skill(s)"}},
+		{"bearer", "/.well-known/agent-card.json",
+			`,"securitySchemes":{"bearer":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}},"securityRequirements":[{"schemes":{"bearer":{"list":[]}}}]`, nil},
+		{"before A2A 0.2", "/.well-known/agent.json", `,"authentication":{"schemes":["Bearer"]}`, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(routes(map[string]string{tc.path: fmt.Sprintf(card, tc.extra)}))
+			defer srv.Close()
+			got := detect(t, srv)
+			wantAI(t, got, "a2a-agent", "", tc.findings...)
+			if got.Banner != "Docs helper 0.4.1" {
+				t.Fatalf("banner %q", got.Banner)
+			}
+		})
 	}
 }

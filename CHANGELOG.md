@@ -10,6 +10,26 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Added
+- `-sV` recognizes the vector databases that hold what AI apps search:
+  Qdrant, Chroma, Weaviate and Milvus (its API and its management port,
+  9091). It names each one from its own answer, with its version, and says
+  when it lists its collections, or for Milvus its nodes, to a client with no
+  key. tcpcat's AI tells how to close each one (an API key, anonymous access
+  off, authorization on) and why it should stay off the internet.
+- `-sV` recognizes the LiteLLM gateway and says when it serves its models
+  without a master key, which spends the provider keys it holds.
+- `-sV` reads the card of an A2A agent (`/.well-known/agent-card.json`, or
+  `agent.json` before A2A 0.3): its name, version and skills, and whether the
+  card declares any authentication. tcpcat sends the agent no task.
+- `--profile ai` and the MCP tool `check_ai_stack` also scan Qdrant's (6333)
+  and Milvus's (19530, 9091) ports. 6333, 6334 and 19530 are now in the top
+  200; the default top 100 is unchanged.
+
+### Fixed
+- The README and the code said tcpcat's port list holds 1,361 ports; it holds
+  1,370.
+
 ## [1.13.0] - 2026-12-12
 
 ### Added

@@ -340,7 +340,7 @@ func DefineFlags(fs *flag.FlagSet, opts *Options) *bool {
 	fs.StringVar(&opts.ScopeFile, "scope-file", "", "Authorized scope file (CIDRs, IPs, or domains)")
 	fs.StringVar(&opts.Resume, "resume", "", "Checkpoint file: skip target/ports already recorded there and append new results (re-run the same command to resume)")
 	fs.StringVar(&opts.ExcludeHost, "exclude", "", "Comma-separated hosts, CIDRs, or names to exclude from the scan")
-	fs.StringVar(&opts.Profile, "profile", "", "Scan profile: safe-production | ot (industrial/OT: slow + per-target latency circuit breaker) | ai (the self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, MCP servers)")
+	fs.StringVar(&opts.Profile, "profile", "", "Scan profile: safe-production | ot (industrial/OT: slow + per-target latency circuit breaker) | ai (the self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, LiteLLM, vector databases, MCP servers, A2A agents)")
 	fs.StringVar(&opts.AuditLog, "audit-log", "", "Append one audit record per scan to a JSONL file")
 	fs.StringVar(&opts.BaselineFile, "baseline", "", "Prior JSON report used as a comparison baseline")
 	fs.StringVar(&opts.ConfigFile, "config", "", "Load flag defaults from a config file (key: value); command-line flags override it")
@@ -598,7 +598,7 @@ func ParseFlags() (*Options, error) {
 		fmt.Printf("  %s--notify-webhook <url>%s Alert a Discord/Slack/HTTP webhook on changes (requires --baseline)\n", White, Reset)
 		fmt.Printf("  %s--profile safe-production%s Conservative authorized-production profile\n", White, Reset)
 		fmt.Printf("  %s--profile ot%s   Gentle profile for fragile industrial/OT networks (PLC/RTU/ICS)\n", White, Reset)
-		fmt.Printf("  %s--profile ai%s   Check the self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, MCP servers\n", White, Reset)
+		fmt.Printf("  %s--profile ai%s   Check the self-hosted AI stack: Ollama, Open WebUI, vLLM, LiteLLM, vector databases, MCP, A2A\n", White, Reset)
 		fmt.Printf("  %s--update%s        Check the latest GitHub release and update this binary\n", White, Reset)
 		fmt.Printf("  %s-k, --insecure%s  Allow insecure SSL/TLS connections\n", White, Reset)
 		fmt.Printf("  %s--unsafe-no-limits%s Disable all concurrency limits (DANGEROUS)\n", White, Reset)
@@ -780,10 +780,11 @@ var OTDefaultPorts = "102,502,789,1089,1091,1911,1962,2222,2404,2455,4840,4911,9
 // AIDefaultPorts are where the self-hosted AI stack listens by default, used
 // for --profile ai when the operator gives no -p / --top-ports: web ports
 // (a reverse proxy in front), LM Studio (1234), Open WebUI (3000 as its
-// Docker guide maps it, 8080), LiteLLM (4000), Gradio apps (7860), vLLM and
-// the MCP Python SDK (8000), llama.cpp (8080), ComfyUI (8188), Jupyter
-// (8888) and Ollama (11434).
-var AIDefaultPorts = "80,443,1234,3000,4000,7860,8000,8080,8188,8443,8888,11434"
+// Docker guide maps it, 8080), LiteLLM (4000), Gradio apps (7860), vLLM,
+// Chroma and the MCP Python SDK (8000), llama.cpp and Weaviate (8080),
+// ComfyUI (8188), Jupyter (8888), Qdrant (6333), Milvus (19530, and 9091
+// for its management API) and Ollama (11434).
+var AIDefaultPorts = "80,443,1234,3000,4000,6333,7860,8000,8080,8188,8443,8888,9091,11434,19530"
 
 func ApplyProfile(opts *Options) {
 	switch opts.Profile {
@@ -908,7 +909,7 @@ func shortHelp() {
 	opt("--exploit-intel", "Rank CVEs by real-world exploitation (CISA KEV + EPSS)")
 	opt("--ai", "tcpcat's AI: what to fix, why and how (--ai-lang en|fr|…)")
 	opt("--ai-deep", "The AI takes its time: verifies, profiles the machine, plans the fixes")
-	opt("--profile ai", "The self-hosted AI stack: Ollama, Open WebUI, ComfyUI, vLLM, MCP")
+	opt("--profile ai", "The self-hosted AI stack: Ollama, vLLM, vector databases, MCP")
 	opt("-Pn", "Skip host discovery: treat every host as up")
 	opt("--rate <pps>", "Max packets per second (default 1000)")
 	fmt.Println(Bold + Red + "\nDECIDE: what should be reachable" + Reset)

@@ -100,8 +100,8 @@ checks the self-hosted AI stack: it turns on
 .B \-sV
 and, without
 .BR \-p ,
-scans the ports Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp and MCP servers
-use.
+scans the ports Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, LiteLLM, the
+vector databases and MCP servers use.
 .SS Port and scan type
 .TP
 .BI \-p " ports"
@@ -137,8 +137,9 @@ Keep the AF_XDP engine even in copy mode.
 .B \-sV
 Service and version detection. On every port that answers HTTP, it also
 recognizes Ollama, Open WebUI, ComfyUI, vLLM, llama.cpp, other
-OpenAI-compatible APIs and MCP servers, with read-only requests, and reports
-what anyone can use without logging in.
+OpenAI-compatible APIs, LiteLLM, the vector databases Qdrant, Chroma, Weaviate
+and Milvus, MCP servers and A2A agents, with read-only requests, and reports
+what anyone can use or read without logging in.
 .TP
 .B \-O
 Operating-system detection.
