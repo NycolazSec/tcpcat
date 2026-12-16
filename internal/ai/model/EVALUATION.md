@@ -19,6 +19,6 @@ Every held-out banner is degraded under one condition at a time. **Protocol** co
 | unusual-port | the service listens on a non-standard port (SSH on 2222, a web app on 9443...) | 93.1% | 89.0% | 20.6% | 87% | 97.5% |
 | rebranded | the administrator or vendor replaced the product name (a custom SSH version string, a hostname-only SMTP greeting, a home-made Server header) | 99.6% | n/a | 96.5% | 100% | 99.6% |
 | pipelined | the server kept talking in the same read: the SSH key exchange right after the banner, a multi-line greeting that starts with a legal notice | 100.0% | 93.3% | 96.5% | 100% | 100.0% |
-| worst-case | truncated, noisy and on an unusual port at once | 88.5% | 83.5% | 15.8% | 74% | 98.8% |
+| worst-case | truncated, noisy and on an unusual port at once | 88.5% | 83.5% | 15.8% | 73% | 98.8% |
 
 When no banner arrives at all (a filtered port, or a service that waits for the client to speak first), there is nothing to classify: tcpcat's AI then falls back to the dictionary's port conventions and says the identification is unconfirmed.
