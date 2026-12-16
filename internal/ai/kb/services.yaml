@@ -1470,6 +1470,19 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: terraria
+    name: Terraria server
+    name_fr: Serveur Terraria
+    category: game
+    ports: [7777]
+    exposure: public
+    risk: info
+    what:
+      en: Terraria game server.
+      fr: Serveur de jeu Terraria.
+    why:
+      en: Meant to be public for players; keep the server software up to date and use a password.
+      fr: Fait pour être public pour les joueurs ; gardez le logiciel du serveur à jour et utilisez un mot de passe.
   - id: teamspeak
     name: TeamSpeak 3 server
     name_fr: Serveur TeamSpeak 3
