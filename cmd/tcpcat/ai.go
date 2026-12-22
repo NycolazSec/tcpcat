@@ -202,7 +202,7 @@ func runAIExplain(args []string) int {
 		if *deep {
 			limit = vintQuestionsDeep
 		}
-		printVint(rep.Findings, opt.Lang, limit)
+		printVint(rep.Findings, opt.Lang, limit, "-vint=false")
 	}
 	if *f.jsonOut != "" {
 		data, _ := json.MarshalIndent(out, "", "  ")
@@ -590,7 +590,7 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint
 		}
 		d := runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
 		if vint {
-			printVint(d.Findings, lang, vintQuestionsDeep)
+			printVint(d.Findings, lang, vintQuestionsDeep, "--ai-vint=false")
 		}
 		return
 	}
@@ -605,7 +605,7 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint
 	sp.Stop()
 	renderAIReport(rep)
 	if vint {
-		printVint(rep.Findings, lang, vintQuestions)
+		printVint(rep.Findings, lang, vintQuestions, "--ai-vint=false")
 	}
 }
 
