@@ -182,12 +182,43 @@ Vint answers 9 times and keeps the answer most tries reach; it says when
 they disagree, and that it does not know when none is about the port. It
 never changes a verdict: its answers come after the report. It takes a few
 seconds. `--ai-vint=false` (or `tcpcat ai explain -vint=false`) leaves it
-out; without Vint installed, nothing changes.
+out.
+
+When Vint cannot answer, the report says why, in its language, after the
+AI's verdicts, which stay the same:
+
+| Situation | What the report says |
+|---|---|
+| no `vint` installed | one gray line naming the ports it would have been asked about; `--ai-vint=false` hides it |
+| `TCPCAT_VINT` names something that is not a program | `[!] TCPCAT_VINT=... is not a program`, and Vint is not asked |
+| Vint takes longer than its time limit (40 seconds a question, 2 minutes at least) | `[!] Vint did not answer within ...`; tcpcat stops it and goes on |
+| Vint exits with an error | `[!] Vint failed:` and the last line it wrote on its error output |
 
 Vint is not released yet. It will be once it has learned from answers
 written by people, which anyone can contribute in
 [vint-data](https://github.com/NycolazSec/vint-data). `--ai` finds it in
 `TCPCAT_VINT`, then as `vint` on the `PATH`.
+
+### How tcpcat talks to Vint
+
+tcpcat runs `vint --json --effort max` and writes one question per line on
+its standard input: in French when the report is in French, in English
+otherwise.
+
+```text
+My scan shows 47999/tcp open. What should I make of it?
+```
+
+It reads one JSON object per line on Vint's standard output:
+
+```json
+{"question": "My scan shows 47999/tcp open. What should I make of it?", "status": "ok", "answer": "...", "calls": [{"call": "port(47999)", "result": "..."}], "tries": 9, "agree": 8}
+```
+
+`status` is `ok`, `unsure` (few of its tries agree) or `unknown` (it does
+not know the port); `tries` and `agree` count its tries and how many reach
+the answer. tcpcat sends Vint only port numbers, never the target's address
+or its banners.
 
 ## How it works
 
