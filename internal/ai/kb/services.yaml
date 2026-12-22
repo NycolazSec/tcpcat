@@ -1470,6 +1470,32 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: source-server
+    name: Source engine game server
+    name_fr: Serveur de jeu Source
+    category: game
+    udp: [27015]
+    exposure: public
+    risk: info
+    what:
+      en: Game server of the Source engine (Counter-Strike 2, Team Fortress 2, Garry's Mod).
+      fr: Serveur de jeu du moteur Source (Counter-Strike 2, Team Fortress 2, Garry's Mod).
+    why:
+      en: Meant to be public; keep it updated and do not expose its RCON port.
+      fr: Fait pour être public ; gardez-le à jour et n'exposez pas son port RCON.
+  - id: source-rcon
+    name: Source RCON
+    name_fr: RCON Source
+    category: game
+    ports: [27015]
+    exposure: private
+    risk: high
+    what:
+      en: Remote console of a Source engine game server.
+      fr: Console distante d'un serveur de jeu Source.
+    why:
+      en: RCON gives full operator commands, protected only by a password sent in clear text.
+      fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
   - id: terraria
     name: Terraria server
     name_fr: Serveur Terraria

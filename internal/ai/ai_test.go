@@ -34,6 +34,16 @@ func find(t *testing.T, rep Report, port int) Finding {
 	return Finding{}
 }
 
+func TestSourceEngineServersByPort(t *testing.T) {
+	a := analyzer(t)
+	rep := a.Analyze([]scan.TargetResult{
+		open(27015, "unknown", ""),
+	}, Options{Lang: "en"})
+	if f := find(t, rep, 27015); f.Service.ID != "source-server" && f.Service.ID != "source-rcon" {
+		t.Errorf("port 27015 must be a Source engine service: %+v", f)
+	}
+}
+
 func TestJudgesExposureFromTheInternet(t *testing.T) {
 	a := analyzer(t)
 	rep := a.Analyze([]scan.TargetResult{
