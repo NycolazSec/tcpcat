@@ -989,6 +989,18 @@ services:
     why:
       en: Grafana has a login page, but it holds credentials to your data sources and has had serious flaws.
       fr: Grafana a une page de connexion, mais il détient les accès à vos sources de données et a connu des failles graves.
+  - id: netdata
+    name: Netdata
+    parent: monitoring
+    ports: [19999]
+    exposure: restricted
+    products: [netdata]
+    what:
+      en: Real-time system monitoring dashboard and API.
+      fr: Tableau de bord et API de supervision système en temps réel.
+    why:
+      en: It has no login by default and shows detailed metrics on processes, disks and network, plus its version, to anyone who can reach it. Bind it to localhost or put it behind authentication.
+      fr: Il n'a pas de connexion par défaut et affiche à quiconque peut l'atteindre des métriques détaillées sur les processus, les disques et le réseau, ainsi que sa version. Liez-le à localhost ou placez-le derrière une authentification.
   - id: uptime-kuma
     name: Uptime Kuma
     parent: monitoring
