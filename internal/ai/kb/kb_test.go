@@ -240,3 +240,18 @@ func TestMumbleIsLoaded(t *testing.T) {
 		t.Error("port 64738/udp does not lead to mumble")
 	}
 }
+
+func TestMinecraftBedrockIsUDP(t *testing.T) {
+	d := Default()
+	for _, p := range []int{19132, 19133} {
+		found := false
+		for _, s := range d.ByUDPPort(p) {
+			if s.ID == "minecraft-bedrock" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d: minecraft-bedrock not listed", p)
+		}
+	}
+}
