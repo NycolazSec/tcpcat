@@ -240,3 +240,27 @@ func TestMumbleIsLoaded(t *testing.T) {
 		t.Error("port 64738/udp does not lead to mumble")
 	}
 }
+
+// Valheim's dedicated server uses the port given with -port and the one above
+// it, both UDP, so both must lead to the entry.
+func TestValheimIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("valheim")
+	if s == nil {
+		t.Fatal("valheim: missing from the dictionary")
+	}
+	if s.Exposure != Public {
+		t.Errorf("valheim: exposure %q, want %q", s.Exposure, Public)
+	}
+	for _, port := range []int{2456, 2457} {
+		found := false
+		for _, m := range d.ByUDPPort(port) {
+			if m.ID == "valheim" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d does not lead to valheim", port)
+		}
+	}
+}
