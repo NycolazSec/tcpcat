@@ -240,3 +240,25 @@ func TestMumbleIsLoaded(t *testing.T) {
 		t.Error("port 64738/udp does not lead to mumble")
 	}
 }
+
+// Netdata's dashboard on 19999 has no login by default; the entry must stay
+// restricted and keep its port, so a scan explains it instead of "unknown".
+func TestNetdataIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("netdata")
+	if s == nil {
+		t.Fatal("netdata: missing from the dictionary")
+	}
+	if s.Exposure != Restricted {
+		t.Errorf("netdata: exposure %q, want %q", s.Exposure, Restricted)
+	}
+	found := false
+	for _, m := range d.ByPort(19999) {
+		if m.ID == "netdata" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 19999/tcp does not lead to netdata")
+	}
+}
