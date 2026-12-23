@@ -68,6 +68,24 @@ func TestLookups(t *testing.T) {
 	}
 }
 
+func TestNginxProxyManagerAdminPort(t *testing.T) {
+	d := Default()
+	s := d.Get("nginx-proxy-manager")
+	if s == nil {
+		t.Fatal("nginx-proxy-manager missing")
+	}
+	if s.Exposure != Restricted {
+		t.Fatalf("nginx-proxy-manager: exposure %v, want restricted", s.Exposure)
+	}
+	found := false
+	for _, x := range d.ByPort(81) {
+		found = found || x.ID == "nginx-proxy-manager"
+	}
+	if !found {
+		t.Fatal("port 81 does not identify nginx-proxy-manager")
+	}
+}
+
 func TestParseRejectsMistakes(t *testing.T) {
 	for name, y := range map[string]string{
 		"unknown field": "version: 1\nservices:\n  - id: x\n    nmae: X\n",
