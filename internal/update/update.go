@@ -209,7 +209,7 @@ func replaceExecutable(path string, data []byte) error {
 	}
 	tempName := temp.Name()
 	defer func() { _ = os.Remove(tempName) }()
-	if err := temp.Chmod(0755); err != nil {
+	if err := temp.Chmod(0755); err != nil { // #nosec G302 -- the new tcpcat binary must stay executable, like the one it replaces
 		_ = temp.Close()
 		return err
 	}
