@@ -308,3 +308,25 @@ func TestFiveMAndTxAdminAreLoaded(t *testing.T) {
 		t.Error("port 40120 does not lead to txadmin")
 	}
 }
+
+func TestValheimIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("valheim")
+	if s == nil {
+		t.Fatal("valheim: missing from the dictionary")
+	}
+	if s.Exposure != Public {
+		t.Errorf("valheim: exposure %q, want %q", s.Exposure, Public)
+	}
+	for _, port := range []int{2456, 2457} {
+		found := false
+		for _, m := range d.ByUDPPort(port) {
+			if m.ID == "valheim" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d does not lead to valheim", port)
+		}
+	}
+}

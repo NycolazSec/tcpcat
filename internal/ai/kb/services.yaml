@@ -1509,6 +1509,19 @@ services:
     why:
       en: Meant to be public for players; keep the server software up to date and use a password.
       fr: Fait pour être public pour les joueurs ; gardez le logiciel du serveur à jour et utilisez un mot de passe.
+  - id: valheim
+    name: Valheim server
+    name_fr: Serveur Valheim
+    category: game
+    udp: [2456, 2457]
+    exposure: public
+    risk: info
+    what:
+      en: Valheim dedicated server, on the game port and the port above it, which answers Steam's server queries.
+      fr: Serveur dédié Valheim, sur le port de jeu et le port suivant, qui répond aux requêtes de serveur de Steam.
+    why:
+      en: Meant to be public so players can join; keep the server software up to date and set a server password if the group is private.
+      fr: Fait pour être public afin que les joueurs puissent se connecter ; gardez le logiciel du serveur à jour et mettez un mot de passe si le groupe est privé.
   - id: teamspeak
     name: TeamSpeak 3 server
     name_fr: Serveur TeamSpeak 3
