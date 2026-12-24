@@ -536,6 +536,8 @@ phrases:
   "Port by port": ""
   # fr: Lecture des preuves
   "Reading the evidence": ""
+  # fr: TCPCAT_VINT=%s n'est pas un programme : Vint n'a pas été interrogé sur les ports que le dictionnaire ne connaît pas.
+  "TCPCAT_VINT=%s is not a program: Vint was not asked about the ports the dictionary does not know.": ""
   # fr: Test des hypothèses
   "Testing the hypotheses": ""
   # fr: Le dictionnaire ne connaît pas ce service.
@@ -548,12 +550,18 @@ phrases:
   "Unknown ai command": ""
   # fr: Vérification
   "Verifying": ""
+  # fr: Vint n'a pas répondu en %s : ses réponses sont laissées de côté.
+  "Vint did not answer within %s: its answers are left out.": ""
   # fr: Vint ne connaît pas assez ce port pour en dire quelque chose.
   "Vint does not know this port well enough to say.": ""
+  # fr: Vint a échoué : %v
+  "Vint failed: %v": ""
   # fr: Vint compare ses essais
   "Vint is comparing its tries": ""
   # fr: Vint, l'assistant de tcpcat, sur les ports que le dictionnaire ne connaît pas
   "Vint, tcpcat's assistant, on the ports the dictionary does not know": ""
+  # fr: Vint, l'assistant facultatif de tcpcat, n'est pas installé : rien n'explique les ports que le dictionnaire ne connaît pas (%s). %s masque cette note.
+  "Vint, tcpcat's optional assistant, is not installed: nothing explains the ports the dictionary does not know (%s). %s hides this note.": ""
   # fr: Attente des réponses
   "Waiting for answers": ""
   # fr: Pesée des risques
