@@ -175,14 +175,26 @@ Vint, tcpcat's assistant, on the ports the dictionary does not know
 A small language model: check what it says before acting on it.
      port 5355 The IANA registry assigns port 5355/tcp to "llmnr". That is an
                official assignment, not a guarantee: any software can listen
-               on this port. [...] (9 of its 9 tries agree)
+               on this port. [...] (2 of its 2 tries agree)
 ```
 
-Vint answers 9 times and keeps the answer most tries reach; it says when
-they disagree, and that it does not know when none is about the port. It
-never changes a verdict: its answers come after the report. It takes a few
-seconds. `--ai-vint=false` (or `tcpcat ai explain -vint=false`) leaves it
-out.
+`--ai` uses Vint's quick profile, Pulse: one try, checked against what its
+tools returned and made again if they contradict it. `--ai-deep` uses Astral,
+which tries several times and compares. A name the IANA registry does not
+give the port is refused, and so is "no known service" on a port that has
+one. After each answer, the report says what backs it:
+
+| Note | Meaning |
+|---|---|
+| `backed by its sources` | most of what it says is in its sources |
+| `2 of its 2 tries agree` | nothing contradicts it, and that many tries say it |
+| `a single try, which its tools do not contradict` | the same, with one try (`--ai`) |
+| `quoted from its documents` | its own tries failed the checks: these are extracts, quoted |
+| `unsure: ...` | its tools do not confirm it, or its tries disagree |
+
+Vint never changes a verdict: its answers come after the report. It takes
+about a second a port. `--ai-vint=false` (or `tcpcat ai explain -vint=false`)
+leaves it out.
 
 When Vint cannot answer, the report says why, in its language, after the
 AI's verdicts, which stay the same:
@@ -192,6 +204,7 @@ AI's verdicts, which stay the same:
 | no `vint` installed | one gray line naming the ports it would have been asked about; `--ai-vint=false` hides it |
 | `TCPCAT_VINT` names something that is not a program | `[!] TCPCAT_VINT=... is not a program`, and Vint is not asked |
 | Vint takes longer than its time limit (40 seconds a question, 2 minutes at least) | `[!] Vint did not answer within ...`; tcpcat stops it and goes on |
+| Vint's answer contradicts what its tools returned | the answer is left out, and the report gives what the tools say |
 | Vint exits with an error | `[!] Vint failed:` and the last line it wrote on its error output |
 
 Vint is not released yet. It will be once it has learned from answers
@@ -201,9 +214,9 @@ written by people, which anyone can contribute in
 
 ### How tcpcat talks to Vint
 
-tcpcat runs `vint --json --effort max` and writes one question per line on
-its standard input: in French when the report is in French, in English
-otherwise.
+tcpcat runs `vint --json --model pulse --max-time 30` (`--model astral` with
+`--ai-deep`) and writes one question per line on its standard input: in
+French when the report is in French, in English otherwise.
 
 ```text
 My scan shows 47999/tcp open. What should I make of it?
@@ -212,13 +225,17 @@ My scan shows 47999/tcp open. What should I make of it?
 It reads one JSON object per line on Vint's standard output:
 
 ```json
-{"question": "My scan shows 47999/tcp open. What should I make of it?", "status": "ok", "answer": "...", "calls": [{"call": "port(47999)", "result": "..."}], "tries": 9, "agree": 8}
+{"question": "My scan shows 47999/tcp open. What should I make of it?", "status": "ok", "answer": "...", "calls": [{"call": "port(47999)", "result": "..."}], "tries": 2, "agree": 2, "check": "ok", "notes": []}
 ```
 
-`status` is `ok`, `unsure` (few of its tries agree) or `unknown` (it does
-not know the port); `tries` and `agree` count its tries and how many reach
-the answer. tcpcat sends Vint only port numbers, never the target's address
-or its banners.
+`status` is `ok`, `unsure` or `unknown` (it does not know the port); `check`
+is what backs the answer: `verified`, `ok`, `sourced`, `clarify`,
+`unconfirmed`, `unsure`, `cannot_confirm` or `no_answer`. `tries` and `agree`
+count its tries and how many reach the answer, `notes` holds what it could
+not confirm, and `verification.contradictions` what its tools contradict.
+tcpcat sends Vint only port numbers, never the target's
+address or its banners, and never lets it go online (`--online` is not
+passed).
 
 ## How it works
 

@@ -17,6 +17,10 @@ Full diffs for every release are available via GitHub's
   a clear message when it runs past its time limit or fails.
   [docs/AI.md](docs/AI.md#how-tcpcat-talks-to-vint) now describes how tcpcat
   talks to it.
+- `--ai` and `--ai-deep` ask Vint through its profiles, Pulse and Astral,
+  whose answers are checked against the IANA registry and Vint's documents.
+  The report says what backs each answer, and Vint takes about a second a
+  port instead of four.
 
 ### Fixed
 - A `TCPCAT_VINT` that names something that is not a program is reported

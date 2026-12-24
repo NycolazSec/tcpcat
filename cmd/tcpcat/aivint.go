@@ -22,17 +22,30 @@ import (
 // language model, a separate program), is installed, it is asked about those
 // ports: it looks them up in the IANA registry and the RFCs, and says what
 // to make of them. It never changes a verdict: its answers come after the
-// report, marked as its own, with how many of its tries agree.
+// report, marked as its own, with what backs them.
 //
 // Vint is found in $TCPCAT_VINT, then as vint on the PATH. It is not
 // released yet: it will be once it has learned from answers written by
 // people (https://github.com/NycolazSec/vint-data).
 
-const (
-	vintQuestions     = 3     // with --ai, at most, so a big scan does not wait on it
-	vintQuestionsDeep = 10    // with --ai-deep, which takes its time anyway
-	vintEffort        = "max" // 9 tries and a vote: it says when it does not know
+// vintRun is how Vint is asked: about how many ports at most, and with which
+// of its profiles, all on the same model.
+type vintRun struct {
+	questions int
+	profile   string
+}
+
+var (
+	// --ai: one try, checked against its tools and made again if they
+	// contradict it; few questions, so a big scan does not wait on it.
+	vintQuick = vintRun{questions: 3, profile: "pulse"}
+	// --ai-deep, which takes its time anyway: more tries, compared.
+	vintDeep = vintRun{questions: 10, profile: "astral"}
 )
+
+// vintMaxTime is how long, in seconds, Vint may spend on one question. It is
+// below what vintTimeout allows, which also covers loading the model.
+const vintMaxTime = "30"
 
 // vintTimeout leaves Vint about 40 seconds a question, 2 minutes at least.
 func vintTimeout(questions int) time.Duration {
@@ -70,6 +83,51 @@ type vintAnswer struct {
 	} `json:"calls"`
 	Tries int `json:"tries"`
 	Agree int `json:"agree"`
+	// Check says what backs the answer: verified (its claims are in its
+	// sources), ok (nothing contradicts them), sourced (extracts quoted from
+	// its documents), clarify (a question back), unconfirmed, unsure,
+	// cannot_confirm or no_answer.
+	Check string   `json:"check"`
+	Notes []string `json:"notes"` // what it could not confirm
+	// Verification lists what the answer says and its tools contradict.
+	Verification struct {
+		Contradictions []string `json:"contradictions"`
+	} `json:"verification"`
+}
+
+// toolResults is what the tools Vint called returned, for the report to give
+// in place of an answer that contradicts them.
+func (a vintAnswer) toolResults() string {
+	var out []string
+	for _, c := range a.Calls {
+		if r := strings.TrimSpace(c.Result); r != "" {
+			out = append(out, r)
+		}
+	}
+	return strings.Join(out, "; ")
+}
+
+// vintBacking says, in the report's language, how far to trust an answer.
+func vintBacking(l string, a vintAnswer) string {
+	switch {
+	case a.Check == "clarify", a.Check == "unconfirmed" && len(a.Notes) > 0:
+		return "" // a question back claims nothing; the notes already say what is not confirmed
+	case a.Check == "sourced":
+		return msg(l, "quoted from its documents", "extraits cités de ses documents")
+	case a.Check == "unconfirmed":
+		return msg(l, "unsure: its tools do not confirm it", "peu sûr : ses outils ne le confirment pas")
+	case a.Check == "verified":
+		return msg(l, "backed by its sources", "appuyé par ses sources")
+	case a.Tries < 1:
+		return ""
+	case a.Status == "unsure" && a.Agree <= 1:
+		return fmt.Sprintf(msg(l, "unsure: no two of its %d tries agree", "peu sûr : ses %d essais ne s'accordent pas"), a.Tries)
+	case a.Status == "unsure":
+		return fmt.Sprintf(msg(l, "unsure: only %d of its %d tries agree", "peu sûr : seuls %d de ses %d essais sont d'accord"), a.Agree, a.Tries)
+	case a.Tries == 1:
+		return msg(l, "a single try, which its tools do not contradict", "un seul essai, que ses outils ne contredisent pas")
+	}
+	return fmt.Sprintf(msg(l, "%d of its %d tries agree", "%d de ses %d essais sont d'accord"), a.Agree, a.Tries)
 }
 
 // unknownPorts are the open ports, each once, whose service the dictionary
@@ -99,11 +157,13 @@ func vintQuestion(lang string, port int) string {
 	return fmt.Sprintf("My scan shows %d/tcp open. What should I make of it?", port)
 }
 
-// askVint runs `vint --json` once for all the questions, for timeout at most.
-func askVint(path string, questions []string, timeout time.Duration) ([]vintAnswer, error) {
+// askVint runs `vint --json` once for all the questions, with one of its
+// profiles, for timeout at most. It never passes --online: Vint then answers
+// from its own documents and sends nothing out.
+func askVint(path, profile string, questions []string, timeout time.Duration) ([]vintAnswer, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, "--json", "--effort", vintEffort)
+	cmd := exec.CommandContext(ctx, path, "--json", "--model", profile, "--max-time", vintMaxTime)
 	cmd.WaitDelay = 2 * time.Second // a process Vint left behind must not hold tcpcat
 	cmd.Stdin = strings.NewReader(strings.Join(questions, "\n") + "\n")
 	var stderr bytes.Buffer
@@ -131,12 +191,12 @@ func askVint(path string, questions []string, timeout time.Duration) ([]vintAnsw
 	return answers, sc.Err()
 }
 
-// printVint asks Vint about the ports the dictionary does not know (limit
-// of them at most), when it is installed, and prints its answers. It prints
+// printVint asks Vint about the ports the dictionary does not know, the way
+// run says, when it is installed, and prints its answers. It prints
 // nothing when there is nothing to ask. Without a Vint to ask, it says so in
 // one line that offFlag, the option that leaves Vint out, hides.
-func printVint(findings []ai.Finding, lang string, limit int, offFlag string) {
-	ports := unknownPorts(findings, limit)
+func printVint(findings []ai.Finding, lang string, run vintRun, offFlag string) {
+	ports := unknownPorts(findings, run.questions)
 	if len(ports) == 0 {
 		return
 	}
@@ -151,7 +211,7 @@ func printVint(findings []ai.Finding, lang string, limit int, offFlag string) {
 		qs[i] = vintQuestion(lang, p)
 	}
 	sp := startSpinner(l, vintVerbs)
-	answers, err := askVint(path, qs, vintTimeout(len(qs)))
+	answers, err := askVint(path, run.profile, qs, vintTimeout(len(qs)))
 	sp.Stop()
 	fmt.Printf("\n%s%s%s\n", config.Bold, msg(l, "Vint, tcpcat's assistant, on the ports the dictionary does not know",
 		"Vint, l'assistant de tcpcat, sur les ports que le dictionnaire ne connaît pas"), config.Reset)
@@ -174,14 +234,17 @@ func printVint(findings []ai.Finding, lang string, limit int, offFlag string) {
 		case a.Status == "unknown" || a.Answer == "":
 			printWrapped(label, msg(l, "Vint does not know this port well enough to say.",
 				"Vint ne connaît pas assez ce port pour en dire quelque chose."))
+		case len(a.Verification.Contradictions) > 0:
+			text := msg(l, "Vint's answer contradicts its own tools, so it is left out.",
+				"La réponse de Vint contredit ses propres outils : elle est laissée de côté.")
+			if r := a.toolResults(); r != "" {
+				text += " " + fmt.Sprintf(msg(l, "They say: %s", "Ils disent : %s"), r)
+			}
+			printWrapped(label, text)
 		default:
-			text := a.Answer
-			if a.Tries > 0 {
-				agree := fmt.Sprintf(msg(l, "%d of its %d tries agree", "%d de ses %d essais sont d'accord"), a.Agree, a.Tries)
-				if a.Status == "unsure" {
-					agree = fmt.Sprintf(msg(l, "unsure: only %d of its %d tries agree", "peu sûr : seuls %d de ses %d essais sont d'accord"), a.Agree, a.Tries)
-				}
-				text += " (" + agree + ")"
+			text := strings.Join(append([]string{a.Answer}, a.Notes...), " ")
+			if b := vintBacking(l, a); b != "" {
+				text += " (" + b + ")"
 			}
 			printWrapped(label, text)
 		}

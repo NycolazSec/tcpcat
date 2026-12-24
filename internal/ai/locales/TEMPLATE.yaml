@@ -542,6 +542,8 @@ phrases:
   "Testing the hypotheses": ""
   # fr: Le dictionnaire ne connaît pas ce service.
   "The dictionary does not know this service.": ""
+  # fr: Ils disent : %s
+  "They say: %s": ""
   # fr: Réflexion
   "Thinking": ""
   # fr: Entraînée
@@ -558,6 +560,8 @@ phrases:
   "Vint failed: %v": ""
   # fr: Vint compare ses essais
   "Vint is comparing its tries": ""
+  # fr: La réponse de Vint contredit ses propres outils : elle est laissée de côté.
+  "Vint's answer contradicts its own tools, so it is left out.": ""
   # fr: Vint, l'assistant de tcpcat, sur les ports que le dictionnaire ne connaît pas
   "Vint, tcpcat's assistant, on the ports the dictionary does not know": ""
   # fr: Vint, l'assistant facultatif de tcpcat, n'est pas installé : rien n'explique les ports que le dictionnaire ne connaît pas (%s). %s masque cette note.
@@ -572,10 +576,14 @@ phrases:
   "What I would do, in order": ""
   # fr: Ce qui va bien
   "What is fine": ""
+  # fr: un seul essai, que ses outils ne contredisent pas
+  "a single try, which its tools do not contradict": ""
   # fr: acceptable si limité à des adresses connues
   "acceptable if limited to known addresses": ""
   # fr: conseil
   "advice": ""
+  # fr: appuyé par ses sources
+  "backed by its sources": ""
   # fr: bruit binaire autour
   "binary noise around it": ""
   # fr: contrôle
@@ -616,6 +624,8 @@ phrases:
   "proof": ""
   # fr: exposition publique
   "public exposure": ""
+  # fr: extraits cités de ses documents
+  "quoted from its documents": ""
   # fr: reformatée
   "reformatted": ""
   # fr: vu depuis le réseau interne
@@ -634,6 +644,10 @@ phrases:
   "tcpcat AI": ""
   # fr: IA de tcpcat : analyse approfondie
   "tcpcat AI: thorough analysis": ""
+  # fr: peu sûr : ses outils ne le confirment pas
+  "unsure: its tools do not confirm it": ""
+  # fr: peu sûr : ses %d essais ne s'accordent pas
+  "unsure: no two of its %d tries agree": ""
   # fr: peu sûr : seuls %d de ses %d essais sont d'accord
   "unsure: only %d of its %d tries agree": ""
   # fr: port inhabituel
