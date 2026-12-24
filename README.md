@@ -47,7 +47,9 @@ responsible for.
 > **Want to help?** Teach tcpcat's AI a service you run (Jellyfin, Home
 > Assistant, Proxmox, a game server…) in about ten minutes, or
 > [translate it into your language](https://github.com/NycolazSec/tcpcat/issues/96):
-> each is one YAML file, written from the browser, without Go.
+> each is one YAML file, written from the browser, without Go. You can also
+> [answer a networking question for Vint](https://github.com/NycolazSec/vint-data/blob/main/QUESTIONS.md), tcpcat's assistant, in your
+> own words, in English or French.
 > Pick one of the [good first issues](https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue).
 
 ### Why scan your own servers?
@@ -1091,6 +1093,11 @@ Issues labelled
 [good first issue](https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue)
 are scoped for a first pull request, and questions are welcome in
 [Discussions](https://github.com/NycolazSec/tcpcat/discussions).
+
+Without code, you can also teach Vint, tcpcat's assistant: pick one of the
+[networking questions of vint-data](https://github.com/NycolazSec/vint-data/blob/main/QUESTIONS.md) and answer it in your own words,
+in English or French, from your browser. Vint learns from answers written
+by people, never by an AI.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) also covers the development setup, coding
 guidelines and pre-PR checklist, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
