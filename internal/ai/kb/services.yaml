@@ -1470,6 +1470,19 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: minecraft-bedrock
+    name: Minecraft Bedrock Edition server
+    name_fr: Serveur Minecraft Bedrock Edition
+    category: game
+    udp: [19132, 19133]
+    exposure: public
+    risk: info
+    what:
+      en: Minecraft Bedrock Edition game server (Windows, mobile, console and Linux).
+      fr: Serveur de jeu Minecraft Bedrock Edition (Windows, mobiles, consoles et Linux).
+    why:
+      en: Meant to be public for players; keep the server software up to date and enable allow-list or authentication.
+      fr: Fait pour être public pour les joueurs ; gardez le logiciel du serveur à jour et activez la liste blanche ou l'authentification.
   - id: terraria
     name: Terraria server
     name_fr: Serveur Terraria
