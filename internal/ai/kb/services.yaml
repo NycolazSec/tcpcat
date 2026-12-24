@@ -922,6 +922,19 @@ services:
       en: Web interface to manage Docker and Kubernetes.
       fr: Interface web de gestion de Docker et Kubernetes.
 
+  - id: nginx-proxy-manager
+    name: Nginx Proxy Manager
+    parent: admin-web
+    ports: [81]
+    exposure: restricted
+    products: [nginx proxy manager]
+    what:
+      en: Web administration interface of Nginx Proxy Manager, which manages the reverse proxies, sites and certificates of your server.
+      fr: Interface web d'administration de Nginx Proxy Manager, qui gère les reverse proxies, les sites et les certificats de votre serveur.
+    why:
+      en: It controls every proxied site and its certificates, and older installs start with a documented default login; keep it behind a login you changed and limit it to known addresses.
+      fr: Il contrôle tous les sites relayés et leurs certificats, et les anciennes installations démarrent avec un identifiant par défaut documenté ; gardez-le derrière un mot de passe que vous avez changé et limitez-le à des adresses connues.
+
   # ------------------------------------------------------- infrastructure
   - id: consul
     name: HashiCorp Consul
