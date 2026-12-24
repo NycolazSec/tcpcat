@@ -68,6 +68,24 @@ func TestLookups(t *testing.T) {
 	}
 }
 
+func TestNginxProxyManagerAdminPort(t *testing.T) {
+	d := Default()
+	s := d.Get("nginx-proxy-manager")
+	if s == nil {
+		t.Fatal("nginx-proxy-manager missing")
+	}
+	if s.Exposure != Restricted {
+		t.Fatalf("nginx-proxy-manager: exposure %v, want restricted", s.Exposure)
+	}
+	found := false
+	for _, x := range d.ByPort(81) {
+		found = found || x.ID == "nginx-proxy-manager"
+	}
+	if !found {
+		t.Fatal("port 81 does not identify nginx-proxy-manager")
+	}
+}
+
 func TestParseRejectsMistakes(t *testing.T) {
 	for name, y := range map[string]string{
 		"unknown field": "version: 1\nservices:\n  - id: x\n    nmae: X\n",
@@ -241,8 +259,21 @@ func TestMumbleIsLoaded(t *testing.T) {
 	}
 }
 
-// Valheim's dedicated server uses the port given with -port and the one above
-// it, both UDP, so both must lead to the entry.
+func TestMinecraftBedrockIsUDP(t *testing.T) {
+	d := Default()
+	for _, p := range []int{19132, 19133} {
+		found := false
+		for _, s := range d.ByUDPPort(p) {
+			if s.ID == "minecraft-bedrock" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d: minecraft-bedrock not listed", p)
+		}
+	}
+}
+
 func TestValheimIsLoaded(t *testing.T) {
 	d := Default()
 	s := d.Get("valheim")

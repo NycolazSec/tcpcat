@@ -922,6 +922,19 @@ services:
       en: Web interface to manage Docker and Kubernetes.
       fr: Interface web de gestion de Docker et Kubernetes.
 
+  - id: nginx-proxy-manager
+    name: Nginx Proxy Manager
+    parent: admin-web
+    ports: [81]
+    exposure: restricted
+    products: [nginx proxy manager]
+    what:
+      en: Web administration interface of Nginx Proxy Manager, which manages the reverse proxies, sites and certificates of your server.
+      fr: Interface web d'administration de Nginx Proxy Manager, qui gère les reverse proxies, les sites et les certificats de votre serveur.
+    why:
+      en: It controls every proxied site and its certificates, and older installs start with a documented default login; keep it behind a login you changed and limit it to known addresses.
+      fr: Il contrôle tous les sites relayés et leurs certificats, et les anciennes installations démarrent avec un identifiant par défaut documenté ; gardez-le derrière un mot de passe que vous avez changé et limitez-le à des adresses connues.
+
   # ------------------------------------------------------- infrastructure
   - id: consul
     name: HashiCorp Consul
@@ -1470,6 +1483,19 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: minecraft-bedrock
+    name: Minecraft Bedrock Edition server
+    name_fr: Serveur Minecraft Bedrock Edition
+    category: game
+    udp: [19132, 19133]
+    exposure: public
+    risk: info
+    what:
+      en: Minecraft Bedrock Edition game server (Windows, mobile, console and Linux).
+      fr: Serveur de jeu Minecraft Bedrock Edition (Windows, mobiles, consoles et Linux).
+    why:
+      en: Meant to be public for players; keep the server software up to date and enable allow-list or authentication.
+      fr: Fait pour être public pour les joueurs ; gardez le logiciel du serveur à jour et activez la liste blanche ou l'authentification.
   - id: terraria
     name: Terraria server
     name_fr: Serveur Terraria
