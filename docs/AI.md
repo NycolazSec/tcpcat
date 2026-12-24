@@ -168,14 +168,19 @@ say so. When [Vint](../cmd/tcpcat/aivint.go), tcpcat's assistant (a small
 language model, a separate program), is installed, `--ai` and
 `tcpcat ai explain` ask it about up to three such ports (ten
 with `--ai-deep`). It looks each one up in the IANA registry and the RFCs and
-says what to make of it:
+says what to make of it. Its answer is part of the report, on a line marked
+`vint` under the port it is about:
 
 ```text
-Vint, tcpcat's assistant, on the ports the dictionary does not know
-A small language model: check what it says before acting on it.
-     port 5355 The IANA registry assigns port 5355/tcp to "llmnr". That is an
-               official assignment, not a guarantee: any software can listen
-               on this port. [...] (2 of its 2 tries agree)
+  [ok] 127.0.0.1:5355         Unknown service on port 5355
+     vint     The IANA registry assigns port 5355/tcp to "llmnr". That is an
+              official assignment, not a guarantee: any software can listen
+              on this port. [...] (a single try, which its tools do not contradict)
+
+0 to fix, 0 to review, 1 fine.
+Lines marked vint: Vint, tcpcat's assistant (a small language model), on the
+ports the dictionary does not know. Check what it says before acting on it;
+the verdicts are the AI's.
 ```
 
 `--ai` uses Vint's quick profile, Pulse: one try, checked against what its
@@ -192,8 +197,13 @@ one. After each answer, the report says what backs it:
 | `quoted from its documents` | its own tries failed the checks: these are extracts, quoted |
 | `unsure: ...` | its tools do not confirm it, or its tries disagree |
 
-Vint never changes a verdict: its answers come after the report. It takes
-about a second a port. `--ai-vint=false` (or `tcpcat ai explain -vint=false`)
+Vint never changes a verdict or the counts: those stay the AI's. Its answers
+also go into the JSON report (`tcpcat ai explain -j`), in each finding's
+`assistant` field: `status` (`answered`, `unknown`, `contradicted` or
+`no_answer`), `text` and `backing`. Vint is not asked about ports the
+dictionary knows: it reads only the port number, so on a port whose banner
+says something else (SSH on 2222, say) it would describe what the IANA
+registry assigns instead. It takes about a second a port. `--ai-vint=false` (or `tcpcat ai explain -vint=false`)
 leaves it out.
 
 When Vint cannot answer, the report says why, in its language, after the

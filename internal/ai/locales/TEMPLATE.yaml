@@ -502,8 +502,6 @@ phrases:
   "--from must be internet or internal.": ""
   # fr: Un brouillon de politique d'exposition demande un scan lancé depuis Internet (--from internet).
   "A draft exposure policy needs a scan run from the internet (--from internet).": ""
-  # fr: Un petit modèle de langage : vérifiez ce qu'il dit avant d'agir.
-  "A small language model: check what it says before acting on it.": ""
   # fr: Question à Vint
   "Asking Vint": ""
   # fr: Par type de service :
@@ -524,6 +522,8 @@ phrases:
   "Give the JSON report of a scan (tcpcat -sV -j scan.json <target>).": ""
   # fr: Comment le scan s'est déroulé
   "How the scan went": ""
+  # fr: Lignes « vint » : Vint, l'assistant de tcpcat (un petit modèle de langage), sur les ports que le dictionnaire ne connaît pas. Vérifiez ce qu'il dit avant d'agir ; les verdicts restent ceux de l'IA de tcpcat.
+  "Lines marked vint: Vint, tcpcat's assistant (a small language model), on the ports the dictionary does not know. Check what it says before acting on it; the verdicts are the AI's.": ""
   # fr: Modèle
   "Model": ""
   # fr: Le plus probable :
@@ -562,8 +562,6 @@ phrases:
   "Vint is comparing its tries": ""
   # fr: La réponse de Vint contredit ses propres outils : elle est laissée de côté.
   "Vint's answer contradicts its own tools, so it is left out.": ""
-  # fr: Vint, l'assistant de tcpcat, sur les ports que le dictionnaire ne connaît pas
-  "Vint, tcpcat's assistant, on the ports the dictionary does not know": ""
   # fr: Vint, l'assistant facultatif de tcpcat, n'est pas installé : rien n'explique les ports que le dictionnaire ne connaît pas (%s). %s masque cette note.
   "Vint, tcpcat's optional assistant, is not installed: nothing explains the ports the dictionary does not know (%s). %s hides this note.": ""
   # fr: Attente des réponses

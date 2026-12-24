@@ -11,6 +11,10 @@ Full diffs for every release are available via GitHub's
 ## [Unreleased]
 
 ### Changed
+- `--ai`, `--ai-deep` and `tcpcat ai explain` give one report: Vint's answer
+  is shown under the port it is about, on a line marked `vint`, instead of in
+  a section after the report, and goes into the JSON report in the finding's
+  `assistant` field. The verdicts and the counts stay the AI's.
 - `--ai`, `--ai-deep` and `tcpcat ai explain` say when Vint cannot answer,
   in the report's language: one gray line when it is not installed, naming
   the ports it would have been asked about (`--ai-vint=false` hides it), and

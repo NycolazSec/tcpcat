@@ -79,6 +79,20 @@ type Finding struct {
 	Fix      string         `json:"fix,omitempty"`
 	Evidence []string       `json:"evidence"`
 	Checks   []Check        `json:"checks,omitempty"` // deep analysis only
+	// Assistant is what Vint, tcpcat's optional assistant, said about this
+	// port when the dictionary does not know its service. It never changes
+	// the verdict, which stays the AI's.
+	Assistant *AssistantNote `json:"assistant,omitempty"`
+}
+
+// AssistantNote is Vint's answer on one finding, as the report shows it.
+type AssistantNote struct {
+	// Status is answered, unknown (it does not know the port well enough),
+	// contradicted (its tools contradict it: Text gives what they say
+	// instead) or no_answer.
+	Status  string `json:"status"`
+	Text    string `json:"text"`
+	Backing string `json:"backing,omitempty"` // how far to trust it, in the report's language
 }
 
 // Report is the result of an analysis.

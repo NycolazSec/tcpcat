@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -79,36 +80,82 @@ func stdoutOf(t *testing.T, f func()) string {
 	return <-done
 }
 
-func TestPrintVintAsksAboutUnknownPorts(t *testing.T) {
+func TestVintAnswersGoIntoTheirFindings(t *testing.T) {
 	args := fakeVint(t,
 		`{"question": "Mon scan montre 7000/tcp ouvert. Que dois-je en penser ?", "status": "ok", "answer": "Le registre IANA attribue 7000/tcp à afs3-fileserver.", "calls": [{"call": "port(7000)", "result": "registre IANA 7000/tcp : afs3-fileserver"}], "tries": 9, "agree": 7}
 {"question": "Mon scan montre 5355/tcp ouvert. Que dois-je en penser ?", "status": "unknown", "answer": "", "calls": [], "tries": 9, "agree": 2}
 `)
 	findings := []ai.Finding{
-		{Port: 22, Service: ai.Identification{ID: "ssh"}},
-		{Port: 7000, Service: ai.Identification{Name: "?"}},
-		{Port: 5355, Service: ai.Identification{Name: "?"}},
+		{Host: "10.0.0.1", Port: 22, Service: ai.Identification{ID: "ssh"}},
+		{Host: "10.0.0.1", Port: 7000, Service: ai.Identification{Name: "?"}},
+		{Host: "10.0.0.2", Port: 7000, Service: ai.Identification{Name: "?"}},
+		{Host: "10.0.0.1", Port: 5355, Service: ai.Identification{Name: "?"}},
 	}
-	out := stdoutOf(t, func() { printVint(findings, "fr", vintQuick, "--ai-vint=false") })
-	flat := strings.Join(strings.Fields(out), " ") // the answers are wrapped
-	for _, want := range []string{
-		"Vint, l'assistant de tcpcat",
-		"afs3-fileserver",
-		"7 de ses 9 essais sont d'accord",
-		"Vint ne connaît pas assez ce port",
-	} {
-		if !strings.Contains(flat, want) {
-			t.Errorf("missing %q in:\n%s", want, out)
+	var after string
+	out := stdoutOf(t, func() { after = askVintAbout(findings, "fr", vintQuick, "--ai-vint=false") })
+	if after != "" || strings.TrimSpace(out) != "" {
+		t.Errorf("printed %q and %q: the answers belong in the report", out, after)
+	}
+	if findings[0].Assistant != nil {
+		t.Errorf("Vint was asked about a port the dictionary knows: %+v", findings[0].Assistant)
+	}
+	for _, f := range findings[1:3] {
+		if f.Assistant == nil || f.Assistant.Status != "answered" || !strings.Contains(f.Assistant.Text, "afs3-fileserver") ||
+			f.Assistant.Backing != "7 de ses 9 essais sont d'accord" {
+			t.Errorf("%s:%d: %+v", f.Host, f.Port, f.Assistant)
 		}
+	}
+	if a := findings[3].Assistant; a == nil || a.Status != "unknown" || a.Text != "Vint ne connaît pas assez ce port pour en dire quelque chose." {
+		t.Errorf("5355: %+v", a)
 	}
 	got, _ := os.ReadFile(args)
 	if string(got) != "--json|--model|pulse|--max-time|30|" {
 		t.Errorf("vint was run with %q", got)
 	}
-	stdoutOf(t, func() { printVint(findings, "fr", vintDeep, "--ai-vint=false") })
+	stdoutOf(t, func() { askVintAbout(findings, "fr", vintDeep, "--ai-vint=false") })
 	got, _ = os.ReadFile(args)
 	if string(got) != "--json|--model|astral|--max-time|30|" {
 		t.Errorf("with --ai-deep, vint was run with %q", got)
+	}
+}
+
+// One report: Vint's answer is printed under the port it is about, the
+// verdict and the counts stay the AI's, and one gray line says what the
+// lines marked vint are.
+func TestReportShowsVintUnderItsPort(t *testing.T) {
+	rep := ai.Report{Lang: "fr", Summary: "0 à corriger, 1 à vérifier, 1 normaux.", ToReview: 1, Fine: 1, Findings: []ai.Finding{
+		{Host: "10.0.0.1", Port: 2222, Verdict: ai.Review, Severity: "low", Title: "SSH est joignable", Why: "Des robots essaient des mots de passe.", Evidence: []string{"bannière SSH"}},
+		{Host: "10.0.0.1", Port: 5355, Verdict: ai.OK, Title: "Service inconnu sur le port 5355",
+			Assistant: &ai.AssistantNote{Status: "answered", Text: "Le registre IANA attribue le port 5355/tcp à « llmnr ».", Backing: "un seul essai, que ses outils ne contredisent pas"}},
+	}}
+	out := stdoutOf(t, func() { renderFindings(rep, false) })
+	flat := strings.Join(strings.Fields(stripANSI(out)), " ")
+	want := "[ok] 10.0.0.1:5355 Service inconnu sur le port 5355 vint Le registre IANA attribue le port 5355/tcp à « llmnr ». (un seul essai, que ses outils ne contredisent pas)"
+	if !strings.Contains(flat, want) {
+		t.Errorf("Vint's answer is not under its port:\n%s", out)
+	}
+	if strings.Count(stripANSI(out), "     vint     ") != 1 || !strings.Contains(flat, "Lignes « vint » : Vint, l'assistant de tcpcat") {
+		t.Errorf("one vint line and one legend expected:\n%s", out)
+	}
+	if i, j := strings.Index(flat, "0 à corriger, 1 à vérifier, 1 normaux."), strings.Index(flat, "Lignes « vint »"); i < 0 || j < i {
+		t.Errorf("the counts must stay the AI's, before the legend:\n%s", out)
+	}
+	rep.Findings[1].Assistant = nil
+	if out := stdoutOf(t, func() { renderFindings(rep, false) }); strings.Contains(out, "vint") {
+		t.Errorf("a legend without any Vint line:\n%s", out)
+	}
+}
+
+// The JSON report keeps Vint's answer with the finding, and has no
+// assistant field when Vint said nothing.
+func TestAssistantNoteInJSON(t *testing.T) {
+	with, _ := json.Marshal(ai.Finding{Port: 5355, Assistant: &ai.AssistantNote{Status: "answered", Text: "llmnr", Backing: "b"}})
+	if !strings.Contains(string(with), `"assistant":{"status":"answered","text":"llmnr","backing":"b"}`) {
+		t.Errorf("got %s", with)
+	}
+	without, _ := json.Marshal(ai.Finding{Port: 22})
+	if strings.Contains(string(without), "assistant") {
+		t.Errorf("got %s", without)
 	}
 }
 
@@ -136,25 +183,25 @@ func TestVintBacking(t *testing.T) {
 
 // An answer its tools contradict is not shown, even with a warning: the
 // report gives what the tools returned.
-func TestPrintVintLeavesOutAContradictedAnswer(t *testing.T) {
+func TestVintLeavesOutAContradictedAnswer(t *testing.T) {
 	fakeVint(t, `{"question": "My scan shows 2066/tcp open. What should I make of it?", "status": "unsure", "check": "unconfirmed", "answer": "The IANA registry assigns port 2066/tcp to \"engine\".", "notes": ["Careful."], "calls": [{"call": "port(2066)", "result": "IANA registry 2066/tcp: aura"}], "tries": 2, "agree": 1, "verification": {"contradictions": ["name \"engine\""]}}
 `)
-	out := stdoutOf(t, func() {
-		printVint([]ai.Finding{{Port: 2066, Service: ai.Identification{Name: "?"}}}, "en", vintQuick, "--ai-vint=false")
-	})
-	flat := strings.Join(strings.Fields(out), " ")
-	if strings.Contains(flat, "engine") || !strings.Contains(flat, "left out. They say: IANA registry 2066/tcp: aura") {
-		t.Errorf("printed %q", out)
+	fs := []ai.Finding{{Port: 2066, Service: ai.Identification{Name: "?"}}}
+	stdoutOf(t, func() { askVintAbout(fs, "en", vintQuick, "--ai-vint=false") })
+	a := fs[0].Assistant
+	if a == nil || a.Status != "contradicted" || strings.Contains(a.Text, "engine") || !strings.Contains(a.Text, "left out. They say: IANA registry 2066/tcp: aura") {
+		t.Errorf("got %+v", a)
 	}
 }
 
-func TestPrintVintSilentWhenNothingToAsk(t *testing.T) {
+func TestVintSilentWhenNothingToAsk(t *testing.T) {
 	args := fakeVint(t, "")
+	var after string
 	out := stdoutOf(t, func() {
-		printVint([]ai.Finding{{Port: 22, Service: ai.Identification{ID: "ssh"}}}, "fr", vintQuick, "--ai-vint=false")
+		after = askVintAbout([]ai.Finding{{Port: 22, Service: ai.Identification{ID: "ssh"}}}, "fr", vintQuick, "--ai-vint=false")
 	})
-	if out != "" {
-		t.Errorf("printed %q with every port known", out)
+	if out != "" || after != "" {
+		t.Errorf("printed %q and %q with every port known", out, after)
 	}
 	if _, err := os.Stat(args); err == nil {
 		t.Error("vint was run with nothing to ask")
@@ -163,17 +210,17 @@ func TestPrintVintSilentWhenNothingToAsk(t *testing.T) {
 
 // Without Vint, one line says so and names the ports it would have been
 // asked about, and how to hide that line.
-func TestPrintVintSaysWhenVintIsMissing(t *testing.T) {
+func TestVintSaysWhenVintIsMissing(t *testing.T) {
 	t.Setenv("TCPCAT_VINT", "")
 	t.Setenv("PATH", t.TempDir())
 	unknown := []ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}, {Port: 5355, Service: ai.Identification{Name: "?"}}}
-	out := stdoutOf(t, func() { printVint(unknown, "fr", vintQuick, "--ai-vint=false") })
+	out := askVintAbout(unknown, "fr", vintQuick, "--ai-vint=false")
 	for _, want := range []string{"Vint, l'assistant facultatif de tcpcat, n'est pas installé", "(7000, 5355)", "--ai-vint=false masque cette note"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %q", want, out)
 		}
 	}
-	out = stdoutOf(t, func() { printVint(unknown, "en", vintQuick, "-vint=false") })
+	out = askVintAbout(unknown, "en", vintQuick, "-vint=false")
 	if !strings.Contains(out, "is not installed") || !strings.Contains(out, "-vint=false hides this note") {
 		t.Errorf("English: %q", out)
 	}
@@ -181,11 +228,9 @@ func TestPrintVintSaysWhenVintIsMissing(t *testing.T) {
 
 // A TCPCAT_VINT that names no program is a mistake to report, not a reason
 // to stay silent.
-func TestPrintVintReportsABadTCPCATVINT(t *testing.T) {
+func TestVintReportsABadTCPCATVINT(t *testing.T) {
 	t.Setenv("TCPCAT_VINT", t.TempDir())
-	out := stdoutOf(t, func() {
-		printVint([]ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}}, "fr", vintQuick, "--ai-vint=false")
-	})
+	out := askVintAbout([]ai.Finding{{Port: 7000, Service: ai.Identification{Name: "?"}}}, "fr", vintQuick, "--ai-vint=false")
 	if !strings.Contains(out, "n'est pas un programme : Vint n'a pas été interrogé") {
 		t.Errorf("printed %q", out)
 	}

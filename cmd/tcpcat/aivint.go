@@ -21,8 +21,9 @@ import (
 // the AI can only say it is unknown. When Vint, tcpcat's assistant (a small
 // language model, a separate program), is installed, it is asked about those
 // ports: it looks them up in the IANA registry and the RFCs, and says what
-// to make of them. It never changes a verdict: its answers come after the
-// report, marked as its own, with what backs them.
+// to make of them. It never changes a verdict: each answer is shown in the
+// report under the port it is about, on a line marked vint, with what backs
+// it, and goes into the JSON report with the finding (Finding.Assistant).
 //
 // Vint is found in $TCPCAT_VINT, then as vint on the PATH. It is not
 // released yet: it will be once it has learned from answers written by
@@ -191,20 +192,21 @@ func askVint(path, profile string, questions []string, timeout time.Duration) ([
 	return answers, sc.Err()
 }
 
-// printVint asks Vint about the ports the dictionary does not know, the way
-// run says, when it is installed, and prints its answers. It prints
-// nothing when there is nothing to ask. Without a Vint to ask, it says so in
-// one line that offFlag, the option that leaves Vint out, hides.
-func printVint(findings []ai.Finding, lang string, run vintRun, offFlag string) {
+// askVintAbout asks Vint, when it is installed, about the ports the
+// dictionary does not know, the way run says, and writes each answer into the
+// findings it is about (Finding.Assistant), for the report to show in place.
+// It asks nothing when every port is known. It returns what to print after
+// the report when Vint could not be asked or failed (a line that offFlag,
+// the option that leaves Vint out, hides when Vint is not installed), else "".
+func askVintAbout(findings []ai.Finding, lang string, run vintRun, offFlag string) string {
 	ports := unknownPorts(findings, run.questions)
 	if len(ports) == 0 {
-		return
+		return ""
 	}
 	l := ai.Lang(lang)
 	path, err := findVint()
 	if err != nil {
-		printVintMissing(l, ports, offFlag)
-		return
+		return vintMissing(l, ports, offFlag)
 	}
 	qs := make([]string, len(ports))
 	for i, p := range ports {
@@ -213,62 +215,92 @@ func printVint(findings []ai.Finding, lang string, run vintRun, offFlag string) 
 	sp := startSpinner(l, vintVerbs)
 	answers, err := askVint(path, run.profile, qs, vintTimeout(len(qs)))
 	sp.Stop()
-	fmt.Printf("\n%s%s%s\n", config.Bold, msg(l, "Vint, tcpcat's assistant, on the ports the dictionary does not know",
-		"Vint, l'assistant de tcpcat, sur les ports que le dictionnaire ne connaît pas"), config.Reset)
-	fmt.Printf("%s%s%s\n", config.Gray, msg(l, "A small language model: check what it says before acting on it.",
-		"Un petit modèle de langage : vérifiez ce qu'il dit avant d'agir."), config.Reset)
 	if err != nil {
-		fmt.Printf("%s[!] %s%s\n", config.Red, vintFailure(l, err), config.Reset)
-		return
+		return config.Red + "[!] " + vintFailure(l, err) + config.Reset
 	}
 	byQuestion := map[string]vintAnswer{}
 	for _, a := range answers {
 		byQuestion[a.Question] = a
 	}
 	for i, p := range ports {
-		label := fmt.Sprintf("port %d", p)
 		a, ok := byQuestion[qs[i]]
-		switch {
-		case !ok:
-			printWrapped(label, msg(l, "no answer.", "pas de réponse."))
-		case a.Status == "unknown" || a.Answer == "":
-			printWrapped(label, msg(l, "Vint does not know this port well enough to say.",
-				"Vint ne connaît pas assez ce port pour en dire quelque chose."))
-		case len(a.Verification.Contradictions) > 0:
-			text := msg(l, "Vint's answer contradicts its own tools, so it is left out.",
-				"La réponse de Vint contredit ses propres outils : elle est laissée de côté.")
-			if r := a.toolResults(); r != "" {
-				text += " " + fmt.Sprintf(msg(l, "They say: %s", "Ils disent : %s"), r)
+		note := vintNote(l, a, ok)
+		for j := range findings {
+			if findings[j].Port == p && findings[j].Service.ID == "" {
+				n := note
+				findings[j].Assistant = &n
 			}
-			printWrapped(label, text)
-		default:
-			text := strings.Join(append([]string{a.Answer}, a.Notes...), " ")
-			if b := vintBacking(l, a); b != "" {
-				text += " (" + b + ")"
-			}
-			printWrapped(label, text)
 		}
 	}
+	return ""
 }
 
-// printVintMissing says why Vint was not asked about ports: TCPCAT_VINT
-// names something that is not a program, or no vint is installed.
-func printVintMissing(l string, ports []int, offFlag string) {
+// vintNote is one answer of Vint as the report shows it.
+func vintNote(l string, a vintAnswer, ok bool) ai.AssistantNote {
+	switch {
+	case !ok:
+		return ai.AssistantNote{Status: "no_answer", Text: msg(l, "no answer.", "pas de réponse.")}
+	case a.Status == "unknown" || a.Answer == "":
+		return ai.AssistantNote{Status: "unknown", Text: msg(l, "Vint does not know this port well enough to say.",
+			"Vint ne connaît pas assez ce port pour en dire quelque chose.")}
+	case len(a.Verification.Contradictions) > 0:
+		text := msg(l, "Vint's answer contradicts its own tools, so it is left out.",
+			"La réponse de Vint contredit ses propres outils : elle est laissée de côté.")
+		if r := a.toolResults(); r != "" {
+			text += " " + fmt.Sprintf(msg(l, "They say: %s", "Ils disent : %s"), r)
+		}
+		return ai.AssistantNote{Status: "contradicted", Text: text}
+	}
+	return ai.AssistantNote{Status: "answered", Text: strings.Join(append([]string{a.Answer}, a.Notes...), " "), Backing: vintBacking(l, a)}
+}
+
+// printAssistant prints Vint's note under the finding it is about.
+func printAssistant(n *ai.AssistantNote) {
+	if n == nil {
+		return
+	}
+	text := n.Text
+	if n.Backing != "" {
+		text += " (" + n.Backing + ")"
+	}
+	printWrapped("vint", text)
+}
+
+// vintLegend says once, under the report, what the lines marked vint are.
+func vintLegend(l string, findings []ai.Finding) string {
+	for _, f := range findings {
+		if f.Assistant != nil {
+			return config.Gray + msg(l, "Lines marked vint: Vint, tcpcat's assistant (a small language model), on the ports the dictionary does not know. Check what it says before acting on it; the verdicts are the AI's.",
+				"Lignes « vint » : Vint, l'assistant de tcpcat (un petit modèle de langage), sur les ports que le dictionnaire ne connaît pas. Vérifiez ce qu'il dit avant d'agir ; les verdicts restent ceux de l'IA de tcpcat.") + config.Reset
+		}
+	}
+	return ""
+}
+
+// vintMissing says why Vint was not asked about ports: TCPCAT_VINT names
+// something that is not a program, or no vint is installed.
+func vintMissing(l string, ports []int, offFlag string) string {
 	if env := os.Getenv("TCPCAT_VINT"); env != "" {
-		fmt.Printf("\n%s[!] %s%s\n", config.Red, fmt.Sprintf(msg(l,
+		return config.Red + "[!] " + fmt.Sprintf(msg(l,
 			"TCPCAT_VINT=%s is not a program: Vint was not asked about the ports the dictionary does not know.",
 			"TCPCAT_VINT=%s n'est pas un programme : Vint n'a pas été interrogé sur les ports que le dictionnaire ne connaît pas."),
-			env), config.Reset)
-		return
+			env) + config.Reset
 	}
 	list := make([]string, len(ports))
 	for i, p := range ports {
 		list[i] = fmt.Sprint(p)
 	}
-	fmt.Printf("\n%s%s%s\n", config.Gray, fmt.Sprintf(msg(l,
+	return config.Gray + fmt.Sprintf(msg(l,
 		"Vint, tcpcat's optional assistant, is not installed: nothing explains the ports the dictionary does not know (%s). %s hides this note.",
 		"Vint, l'assistant facultatif de tcpcat, n'est pas installé : rien n'explique les ports que le dictionnaire ne connaît pas (%s). %s masque cette note."),
-		strings.Join(list, ", "), offFlag), config.Reset)
+		strings.Join(list, ", "), offFlag) + config.Reset
+}
+
+// printAfter prints a line said after the report, when there is one.
+func printAfter(line string) {
+	if line != "" {
+		fmt.Printf("\n%s\n", line)
+	}
 }
 
 // vintFailure says, in the report's language, why Vint gave no answers.
