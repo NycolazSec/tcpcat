@@ -1590,6 +1590,28 @@ services:
     why:
       en: Meant to be public; keep the server software up to date and set a server password or channel ACLs if it is not open to everyone.
       fr: Fait pour être public ; gardez le logiciel du serveur à jour et définissez un mot de passe ou des ACL de salon s'il n'est pas ouvert à tous.
+  - id: fivem
+    name: FiveM server
+    name_fr: Serveur FiveM
+    category: game
+    ports: [30120]
+    udp: [30120]
+    exposure: public
+    risk: info
+    what:
+      en: FiveM game server, the multiplayer modification of Grand Theft Auto V.
+      fr: Serveur de jeu FiveM, la modification multijoueur de Grand Theft Auto V.
+    why:
+      en: Meant to be public for players; keep the server and its resources up to date.
+      fr: Fait pour être public pour les joueurs ; gardez le serveur et ses ressources à jour.
+  - id: txadmin
+    name: txAdmin
+    parent: admin-web
+    ports: [40120]
+    exposure: restricted
+    what:
+      en: Web panel that starts, stops and monitors a FiveM server and runs its console commands.
+      fr: Panneau web qui démarre, arrête et surveille un serveur FiveM et exécute ses commandes de console.
   - id: pterodactyl-wings
     name: Pterodactyl Wings
     parent: http

@@ -273,3 +273,38 @@ func TestMinecraftBedrockIsUDP(t *testing.T) {
 		}
 	}
 }
+
+func TestFiveMAndTxAdminAreLoaded(t *testing.T) {
+	d := Default()
+	leads := func(entries []*Service, id string) bool {
+		for _, m := range entries {
+			if m.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	f := d.Get("fivem")
+	if f == nil {
+		t.Fatal("fivem: missing from the dictionary")
+	}
+	if f.Exposure != Public {
+		t.Errorf("fivem: exposure %q, want %q", f.Exposure, Public)
+	}
+	if !leads(d.ByPort(30120), "fivem") {
+		t.Error("port 30120/tcp does not lead to fivem")
+	}
+	if !leads(d.ByUDPPort(30120), "fivem") {
+		t.Error("port 30120/udp does not lead to fivem")
+	}
+	x := d.Get("txadmin")
+	if x == nil {
+		t.Fatal("txadmin: missing from the dictionary")
+	}
+	if x.Exposure != Restricted {
+		t.Errorf("txadmin: exposure %q, want %q", x.Exposure, Restricted)
+	}
+	if !leads(d.ByPort(40120), "txadmin") {
+		t.Error("port 40120 does not lead to txadmin")
+	}
+}
