@@ -68,6 +68,24 @@ func TestLookups(t *testing.T) {
 	}
 }
 
+func TestNginxProxyManagerAdminPort(t *testing.T) {
+	d := Default()
+	s := d.Get("nginx-proxy-manager")
+	if s == nil {
+		t.Fatal("nginx-proxy-manager missing")
+	}
+	if s.Exposure != Restricted {
+		t.Fatalf("nginx-proxy-manager: exposure %v, want restricted", s.Exposure)
+	}
+	found := false
+	for _, x := range d.ByPort(81) {
+		found = found || x.ID == "nginx-proxy-manager"
+	}
+	if !found {
+		t.Fatal("port 81 does not identify nginx-proxy-manager")
+	}
+}
+
 func TestParseRejectsMistakes(t *testing.T) {
 	for name, y := range map[string]string{
 		"unknown field": "version: 1\nservices:\n  - id: x\n    nmae: X\n",
@@ -238,5 +256,77 @@ func TestMumbleIsLoaded(t *testing.T) {
 	}
 	if !foundUDP {
 		t.Error("port 64738/udp does not lead to mumble")
+	}
+}
+
+func TestMinecraftBedrockIsUDP(t *testing.T) {
+	d := Default()
+	for _, p := range []int{19132, 19133} {
+		found := false
+		for _, s := range d.ByUDPPort(p) {
+			if s.ID == "minecraft-bedrock" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d: minecraft-bedrock not listed", p)
+		}
+	}
+}
+
+func TestFiveMAndTxAdminAreLoaded(t *testing.T) {
+	d := Default()
+	leads := func(entries []*Service, id string) bool {
+		for _, m := range entries {
+			if m.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	f := d.Get("fivem")
+	if f == nil {
+		t.Fatal("fivem: missing from the dictionary")
+	}
+	if f.Exposure != Public {
+		t.Errorf("fivem: exposure %q, want %q", f.Exposure, Public)
+	}
+	if !leads(d.ByPort(30120), "fivem") {
+		t.Error("port 30120/tcp does not lead to fivem")
+	}
+	if !leads(d.ByUDPPort(30120), "fivem") {
+		t.Error("port 30120/udp does not lead to fivem")
+	}
+	x := d.Get("txadmin")
+	if x == nil {
+		t.Fatal("txadmin: missing from the dictionary")
+	}
+	if x.Exposure != Restricted {
+		t.Errorf("txadmin: exposure %q, want %q", x.Exposure, Restricted)
+	}
+	if !leads(d.ByPort(40120), "txadmin") {
+		t.Error("port 40120 does not lead to txadmin")
+	}
+}
+
+func TestValheimIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("valheim")
+	if s == nil {
+		t.Fatal("valheim: missing from the dictionary")
+	}
+	if s.Exposure != Public {
+		t.Errorf("valheim: exposure %q, want %q", s.Exposure, Public)
+	}
+	for _, port := range []int{2456, 2457} {
+		found := false
+		for _, m := range d.ByUDPPort(port) {
+			if m.ID == "valheim" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d does not lead to valheim", port)
+		}
 	}
 }

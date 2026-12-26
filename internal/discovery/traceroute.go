@@ -28,7 +28,7 @@ func RunTraceroute(targetIP string, port int, maxHops int, timeout time.Duration
 		var icmpConn net.PacketConn
 		var errICMP error
 		if os.Geteuid() == 0 {
-			icmpConn, errICMP = net.ListenPacket("ip4:icmp", "0.0.0.0")
+			icmpConn, errICMP = net.ListenPacket("ip4:icmp", "0.0.0.0") // #nosec G102 -- a raw ICMP socket that only reads the routers' time-exceeded replies, which can arrive on any interface; it accepts no connections
 			if errICMP == nil {
 				_ = icmpConn.SetReadDeadline(time.Now().Add(timeout))
 			}
