@@ -16,6 +16,16 @@ func TestEmbeddedDictionaryIsValid(t *testing.T) {
 	}
 }
 
+func TestImmichEntry(t *testing.T) {
+	s := Default().Get("immich")
+	if s == nil {
+		t.Fatal("immich missing from the dictionary")
+	}
+	if s.Exposure != Restricted || s.Risk == "" || len(s.Ports) != 1 || s.Ports[0] != 2283 {
+		t.Fatalf("immich entry is wrong: %+v", s)
+	}
+}
+
 func TestInheritance(t *testing.T) {
 	d := Default()
 	o := d.Get("openssh")

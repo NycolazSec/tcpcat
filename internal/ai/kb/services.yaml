@@ -1002,6 +1002,20 @@ services:
     why:
       en: Grafana has a login page, but it holds credentials to your data sources and has had serious flaws.
       fr: Grafana a une page de connexion, mais il détient les accès à vos sources de données et a connu des failles graves.
+  - id: immich
+    name: Immich
+    http: true
+    category: web
+    ports: [2283]
+    exposure: restricted
+    products: [immich]
+    risk: medium
+    what:
+      en: Self-hosted photo and video library, with web and phone apps.
+      fr: Bibliothèque de photos et vidéos auto-hébergée, avec applications web et mobiles.
+    why:
+      en: It has a login page in front of your whole photo library; remote access should go through a reverse proxy with HTTPS, not directly on port 2283.
+      fr: Une page de connexion protège toute votre bibliothèque de photos ; l'accès à distance doit passer par un reverse proxy en HTTPS, et non directement sur le port 2283.
   - id: uptime-kuma
     name: Uptime Kuma
     parent: monitoring
