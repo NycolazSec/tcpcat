@@ -164,8 +164,9 @@ func vintQuestion(lang string, port int) string {
 func askVint(path, profile string, questions []string, timeout time.Duration) ([]vintAnswer, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, "--json", "--model", profile, "--max-time", vintMaxTime)
-	cmd.WaitDelay = 2 * time.Second // a process Vint left behind must not hold tcpcat
+	cmd := exec.CommandContext(ctx, path, "--json", "--model", profile, "--max-time", vintMaxTime) // #nosec G204 -- path is the vint the user installed or named in TCPCAT_VINT; profile is "pulse" or "astral" and the other arguments are fixed; no shell is invoked
+	// a process Vint left behind must not hold tcpcat
+	cmd.WaitDelay = 2 * time.Second
 	cmd.Stdin = strings.NewReader(strings.Join(questions, "\n") + "\n")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
