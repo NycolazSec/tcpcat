@@ -62,7 +62,7 @@ func (a *Analyzer) Deep(results []scan.TargetResult, opt Options, p Prober, prog
 	var diagStory, diagAlerts []string
 	blocked := map[string]bool{}
 	if d, ok := p.(Diagnoser); ok {
-		results, diagStory, diagAlerts, blocked = a.diagnose(results, opt.Lang, opt.BehindNAT, d, progress)
+		results, diagStory, diagAlerts, blocked = a.diagnose(results, opt.Lang, opt.path(), d, progress)
 	}
 	rep := a.Analyze(results, opt)
 	rep.Story = append(rep.Story, diagStory...)

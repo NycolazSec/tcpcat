@@ -107,7 +107,9 @@ said nothing. Read together, they say what filters the machine:
 It also says when the scan cannot be trusted:
 - **every port tested is filtered**: the machine is off, or it ignores the
   scanner's address. Closed sensitive ports are then not reported as good
-  news;
+  news. When the scan went through a VPN, it says so: a VPN service may drop
+  a scan's connections (many limit how many a client opens, some forbid
+  scans), so the scan should be run again without it;
 - **every open port accepts connections, but no service answers**: something
   on the path (an anti-DDoS, a SYN proxy) may be answering for the machine;
 - **the scan runs from a Kubernetes node**: the cluster's firewall may trust
@@ -168,26 +170,84 @@ say so. When [Vint](../cmd/tcpcat/aivint.go), tcpcat's assistant (a small
 language model, a separate program), is installed, `--ai` and
 `tcpcat ai explain` ask it about up to three such ports (ten
 with `--ai-deep`). It looks each one up in the IANA registry and the RFCs and
-says what to make of it:
+says what to make of it. Its answer is part of the report, on a line marked
+`vint` under the port it is about:
 
 ```text
-Vint, tcpcat's assistant, on the ports the dictionary does not know
-A small language model: check what it says before acting on it.
-     port 5355 The IANA registry assigns port 5355/tcp to "llmnr". That is an
-               official assignment, not a guarantee: any software can listen
-               on this port. [...] (9 of its 9 tries agree)
+  [ok] 127.0.0.1:5355         Unknown service on port 5355
+     vint     The IANA registry assigns port 5355/tcp to "llmnr". That is an
+              official assignment, not a guarantee: any software can listen
+              on this port. [...] (a single try, which its tools do not contradict)
+
+0 to fix, 0 to review, 1 fine.
+Lines marked vint: Vint, tcpcat's assistant (a small language model), on the
+ports the dictionary does not know. Check what it says before acting on it;
+the verdicts are the AI's.
 ```
 
-Vint answers 9 times and keeps the answer most tries reach; it says when
-they disagree, and that it does not know when none is about the port. It
-never changes a verdict: its answers come after the report. It takes a few
-seconds. `--ai-vint=false` (or `tcpcat ai explain -vint=false`) leaves it
-out; without Vint installed, nothing changes.
+`--ai` uses Vint's quick profile, Pulse: one try, checked against what its
+tools returned and made again if they contradict it. `--ai-deep` uses Astral,
+which tries several times and compares. A name the IANA registry does not
+give the port is refused, and so is "no known service" on a port that has
+one. After each answer, the report says what backs it:
+
+| Note | Meaning |
+|---|---|
+| `backed by its sources` | most of what it says is in its sources |
+| `2 of its 2 tries agree` | nothing contradicts it, and that many tries say it |
+| `a single try, which its tools do not contradict` | the same, with one try (`--ai`) |
+| `quoted from its documents` | its own tries failed the checks: these are extracts, quoted |
+| `unsure: ...` | its tools do not confirm it, or its tries disagree |
+
+Vint never changes a verdict or the counts: those stay the AI's. Its answers
+also go into the JSON report (`tcpcat ai explain -j`), in each finding's
+`assistant` field: `status` (`answered`, `unknown`, `contradicted` or
+`no_answer`), `text` and `backing`. Vint is not asked about ports the
+dictionary knows: it reads only the port number, so on a port whose banner
+says something else (SSH on 2222, say) it would describe what the IANA
+registry assigns instead. It takes about a second a port. `--ai-vint=false` (or `tcpcat ai explain -vint=false`)
+leaves it out.
+
+When Vint cannot answer, the report says why, in its language, after the
+AI's verdicts, which stay the same:
+
+| Situation | What the report says |
+|---|---|
+| no `vint` installed | one gray line naming the ports it would have been asked about; `--ai-vint=false` hides it |
+| `TCPCAT_VINT` names something that is not a program | `[!] TCPCAT_VINT=... is not a program`, and Vint is not asked |
+| Vint takes longer than its time limit (40 seconds a question, 2 minutes at least) | `[!] Vint did not answer within ...`; tcpcat stops it and goes on |
+| Vint's answer contradicts what its tools returned | the answer is left out, and the report gives what the tools say |
+| Vint exits with an error | `[!] Vint failed:` and the last line it wrote on its error output |
 
 Vint is not released yet. It will be once it has learned from answers
 written by people, which anyone can contribute in
 [vint-data](https://github.com/NycolazSec/vint-data). `--ai` finds it in
 `TCPCAT_VINT`, then as `vint` on the `PATH`.
+
+### How tcpcat talks to Vint
+
+tcpcat runs `vint --json --model pulse --max-time 30` (`--model astral` with
+`--ai-deep`) and writes one question per line on its standard input: in
+French when the report is in French, in English otherwise.
+
+```text
+My scan shows 47999/tcp open. What should I make of it?
+```
+
+It reads one JSON object per line on Vint's standard output:
+
+```json
+{"question": "My scan shows 47999/tcp open. What should I make of it?", "status": "ok", "answer": "...", "calls": [{"call": "port(47999)", "result": "..."}], "tries": 2, "agree": 2, "check": "ok", "notes": []}
+```
+
+`status` is `ok`, `unsure` or `unknown` (it does not know the port); `check`
+is what backs the answer: `verified`, `ok`, `sourced`, `clarify`,
+`unconfirmed`, `unsure`, `cannot_confirm` or `no_answer`. `tries` and `agree`
+count its tries and how many reach the answer, `notes` holds what it could
+not confirm, and `verification.contradictions` what its tools contradict.
+tcpcat sends Vint only port numbers, never the target's
+address or its banners, and never lets it go online (`--online` is not
+passed).
 
 ## How it works
 

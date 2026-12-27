@@ -52,6 +52,22 @@ type Options struct {
 	// home box: a scan can fill its connection table, which then looks like
 	// the target blocking the scanner.
 	BehindNAT bool
+	// ThroughVPN says the scan left through a VPN tunnel: a VPN service may
+	// drop a scan's connections, which also looks like the target blocking
+	// the scanner.
+	ThroughVPN bool
+}
+
+// path names what the scan went through that may have blocked it: "vpn",
+// "nat" (a router that translates addresses), or "" (nothing known).
+func (o Options) path() string {
+	switch {
+	case o.ThroughVPN:
+		return "vpn"
+	case o.BehindNAT:
+		return "nat"
+	}
+	return ""
 }
 
 // Identification is what the AI believes runs behind a port, and why.
@@ -79,6 +95,20 @@ type Finding struct {
 	Fix      string         `json:"fix,omitempty"`
 	Evidence []string       `json:"evidence"`
 	Checks   []Check        `json:"checks,omitempty"` // deep analysis only
+	// Assistant is what Vint, tcpcat's optional assistant, said about this
+	// port when the dictionary does not know its service. It never changes
+	// the verdict, which stays the AI's.
+	Assistant *AssistantNote `json:"assistant,omitempty"`
+}
+
+// AssistantNote is Vint's answer on one finding, as the report shows it.
+type AssistantNote struct {
+	// Status is answered, unknown (it does not know the port well enough),
+	// contradicted (its tools contradict it: Text gives what they say
+	// instead) or no_answer.
+	Status  string `json:"status"`
+	Text    string `json:"text"`
+	Backing string `json:"backing,omitempty"` // how far to trust it, in the report's language
 }
 
 // Report is the result of an analysis.
@@ -140,8 +170,8 @@ func (a *Analyzer) Analyze(results []scan.TargetResult, opt Options) Report {
 			key = "alert-blind-internal" // most often, no machine at all
 		}
 		alert := tr(opt.Lang, key, hostList(opt.Lang, blindByTested[tested]), tested)
-		if opt.BehindNAT {
-			alert += " " + tr(opt.Lang, "alert-blind-nat")
+		if p := opt.path(); p != "" {
+			alert += " " + tr(opt.Lang, "alert-blind-"+p)
 		}
 		rep.Alerts = append(rep.Alerts, alert)
 	}
