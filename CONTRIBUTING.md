@@ -86,11 +86,11 @@ empty are shown in English. The steps and the few rules are in
 
 Vint, the small language model `--ai` asks about the ports the dictionary
 does not know, learns from answers written by people. Pick a question in
-[vint-data's list](https://github.com/NycolazSec/vint-data/blob/main/QUESTIONS.md), click **Answer**, and write what you would tell a
+[Vint's list](https://github.com/NycolazSec/vint/blob/main/qa/QUESTIONS.md), click **Answer**, and write what you would tell a
 colleague, in English or French: GitHub opens its editor with the file
 already started. The one rule is your own words: no text from an AI, not even
 reworded, and no machine translation. The details are in
-[vint-data's CONTRIBUTING.md](https://github.com/NycolazSec/vint-data/blob/main/CONTRIBUTING.md).
+[the guide of Vint's `qa/` folder](https://github.com/NycolazSec/vint/blob/main/qa/CONTRIBUTING.md).
 
 ### Retrain the banner model
 

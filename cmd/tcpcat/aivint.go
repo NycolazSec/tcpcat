@@ -27,7 +27,7 @@ import (
 //
 // Vint is found in $TCPCAT_VINT, then as vint on the PATH. It is not
 // released yet: it will be once it has learned from answers written by
-// people (https://github.com/NycolazSec/vint-data).
+// people (https://github.com/NycolazSec/vint/tree/main/qa).
 
 // vintRun is how Vint is asked: about how many ports at most, and with which
 // of its profiles, all on the same model.

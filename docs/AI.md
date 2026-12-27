@@ -221,8 +221,8 @@ AI's verdicts, which stay the same:
 
 Vint is not released yet. It will be once it has learned from answers
 written by people, which anyone can contribute in
-[vint-data](https://github.com/NycolazSec/vint-data). `--ai` finds it in
-`TCPCAT_VINT`, then as `vint` on the `PATH`.
+[the `qa/` folder of its repository](https://github.com/NycolazSec/vint/tree/main/qa).
+`--ai` finds it in `TCPCAT_VINT`, then as `vint` on the `PATH`.
 
 ### How tcpcat talks to Vint
 

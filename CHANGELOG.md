@@ -92,7 +92,8 @@ Full diffs for every release are available via GitHub's
   report and never change a verdict; `--ai-vint=false` leaves it out, and
   without Vint nothing changes. Vint is not released yet: it will be once it
   has learned from answers written by people, in
-  [vint-data](https://github.com/NycolazSec/vint-data) (#172).
+  [vint-data](https://github.com/NycolazSec/vint/tree/main/qa) (#172), now the
+  `qa/` folder of the Vint repository.
 - `--profile ai` and the MCP tool `check_ai_stack` also scan Qdrant's (6333)
   and Milvus's (19530, 9091) ports. 6333, 6334 and 19530 are now in the top
   200; the default top 100 is unchanged (#171).
