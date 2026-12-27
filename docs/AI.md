@@ -251,7 +251,7 @@ passed).
 
 ## How it works
 
-The AI has three parts.
+The AI has four parts.
 
 1. **The dictionary** ([`internal/ai/kb/services.yaml`](../internal/ai/kb/services.yaml)).
    It covers about a hundred network services, from SSH, Redis and the
@@ -279,10 +279,24 @@ The AI has three parts.
    It names the service behind a port and says how sure it is. It weighs
    375 KB and answers in microseconds.
 
-3. **The reasoning** ([`internal/ai/ai.go`](../internal/ai/ai.go)). It joins
-   the scan, the dictionary and the model:
+3. **Recog's fingerprints** ([`internal/ai/recog`](../internal/ai/recog)).
+   About 1,000 exact patterns from
+   [Rapid7 Recog](https://github.com/rapid7/recog) for SSH, FTP, SMTP, POP3,
+   IMAP, Telnet, web servers and MySQL. Where one matches, it names the
+   product, often its version, and the operating system the banner reveals:
+   `SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u3` is OpenSSH 9.2p1 on Debian
+   Linux 12. The model generalizes to banners no pattern covers; the
+   patterns are exact where they apply. A Server header, a MySQL version or
+   a Telnet prompt carries no greeting that says its protocol, so those
+   patterns are only tried when the rest of the analysis already knows
+   what the port speaks.
+
+4. **The reasoning** ([`internal/ai/ai.go`](../internal/ai/ai.go)). It joins
+   the scan, the dictionary, the fingerprints and the model:
    - A protocol probe's answer comes first, because the probe spoke the
-     protocol.
+     protocol. A matching fingerprint makes it more precise (OpenSSH rather
+     than SSH) and adds the version and the system.
+   - A matching fingerprint comes next: it says exactly what the banner is.
    - The model reading the banner comes next.
    - The dictionary's port conventions come last.
    - A generic answer is narrowed down by the port: SSH on 2022 is
@@ -391,7 +405,9 @@ weights on trust. Three things make them checkable:
   [AI model workflow](../.github/workflows/ai-model.yml) fetches the pinned
   data, trains in a network namespace with no network at all, as an
   unprivileged user, and fails unless the result matches the committed
-  `weights.bin` and `EVALUATION.md` byte for byte. On `main` it also signs a
+  `weights.bin`, `EVALUATION.md` and Recog fingerprints
+  (`internal/ai/recog/fingerprints.json`, written by the same trainer from
+  the same pinned files) byte for byte. On `main` it also signs a
   provenance attestation, which you can check:
 
   ```bash

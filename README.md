@@ -608,13 +608,15 @@ tcpcat ai policy scan.json              # draft exposure.yaml for `tcpcat policy
 tcpcat ai identify "-NOAUTH Authentication required." --port 6390   # -> Redis, never public
 ```
 
-The AI combines three things:
+The AI combines four things:
 - a dictionary of about a hundred services: what each is, whether it belongs
   on the internet, why exposing it is dangerous and how to stop it;
 - a small banner model, trained on nearly 10,000 banners under nine
   simulated network conditions (truncated banners, noise, rebranded banners,
   non-standard ports...). It names the right kind of service in 96 % of
   cases on a non-standard port, against 21 % for port conventions;
+- about 1,000 exact fingerprints from Rapid7 Recog, which name the product,
+  its version and the operating system when a banner gives them away;
 - reasoning that weighs vulnerabilities, sets aside client-only CVEs and
   spots answers from a middlebox.
 
