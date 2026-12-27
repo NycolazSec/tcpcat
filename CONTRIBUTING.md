@@ -62,6 +62,9 @@ finding, so write what you would tell a colleague, in English and French.
 If you don't speak French, a machine translation is fine: the maintainer is
 a native speaker and polishes it in review.
 Existing entries are good models: `grafana`, `jenkins`, `minecraft`.
+Adding `banners` or changing `ports` can change the banner model: if the AI
+model check fails on your pull request, see
+[Retrain the banner model](#retrain-the-banner-model).
 
 Not sure which service to add? Each issue labelled
 [`ai-dictionary`](https://github.com/NycolazSec/tcpcat/labels/ai-dictionary)
@@ -70,11 +73,14 @@ it.
 
 ### Translate tcpcat's AI
 
-tcpcat's AI speaks English and French. Any other language is one YAML file in
+tcpcat's AI speaks English and French, and contributors have added Spanish,
+Bengali and Japanese. Any other language is one YAML file in
 [`internal/ai/locales`](internal/ai/locales), which you can write from your
-browser: copy `TEMPLATE.yaml` to `es.yaml` (or `de.yaml`, `pt-BR.yaml`…) and
-translate what you can. Texts left empty are shown in English. The steps and
-the few rules are in [its README](internal/ai/locales/README.md).
+browser: copy `TEMPLATE.yaml` to `de.yaml` (or `it.yaml`, `pt-BR.yaml`…) and
+translate what you can. The languages people asked for have an issue each,
+listed in [#96](https://github.com/NycolazSec/tcpcat/issues/96). Texts left
+empty are shown in English. The steps and the few rules are in
+[its README](internal/ai/locales/README.md).
 
 ### Answer a question for Vint
 

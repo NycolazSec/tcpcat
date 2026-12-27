@@ -145,6 +145,16 @@ go install github.com/NycolazSec/tcpcat/cmd/tcpcat@latest
 sudo tcpcat -sV -p 22,80,443 scanme.nmap.org
 ```
 
+> [!TIP]
+> No server at hand yet? Download the sample report once: both tcpcat
+> commands below then work offline, without scanning anything.
+>
+> ```bash
+> curl -sLO https://raw.githubusercontent.com/NycolazSec/tcpcat/main/examples/sample-report.json
+> tcpcat ai explain sample-report.json
+> tcpcat ai identify "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13" --port 22
+> ```
+
 Prefer a package, a container, or a prebuilt binary?
 
 ```bash
@@ -709,6 +719,26 @@ tcpcat policy matrix guest.json internet.json office.json   # merge the vantages
 ```
 
 `policy check` uses TCP connect probes (no root), runs only the rules whose `from` matches `--from`, and exits `0` when compliant, `1` on any violation, `2` on a usage or configuration error — so it can gate a CI pipeline after every firewall change. Unknown keys in the policy file are rejected, so a typo such as `alow:` can't silently turn a rule into "allow nothing". Add `--scope-file` to refuse probing anything outside an authorized scope. Segmentation tests of this kind are what PCI DSS requirement 11.4.5 asks for.
+
+In GitHub Actions, [tcpcat-action](https://github.com/NycolazSec/tcpcat-action)
+runs the same check from the runner and shows each violation in the
+repository's code scanning tab:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write     # to upload the SARIF report
+
+jobs:
+  check:
+    runs-on: ubuntu-latest   # the Action runs on Linux runners
+    steps:
+      - uses: actions/checkout@v7
+      - uses: NycolazSec/tcpcat-action@v1
+        with:
+          policy: segmentation.yaml
+          from: internet     # this runner stands for "the internet"
+```
 
 ### IPv6-only exposure (`--dual-stack`)
 
