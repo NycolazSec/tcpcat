@@ -189,21 +189,23 @@ func runAIExplain(args []string) int {
 	}
 	var rep ai.Report
 	var out any
+	after := ""
 	if *deep {
-		d := runDeep(a, results, opt)
+		d := runDeep(a, results, opt, func(fs []ai.Finding) {
+			if *vint {
+				after = askVintAbout(fs, opt.Lang, vintDeep, "-vint=false")
+			}
+		})
 		rep, out = d.Report, d
 	} else {
 		rep = a.Analyze(results, opt)
+		if *vint {
+			after = askVintAbout(rep.Findings, opt.Lang, vintQuick, "-vint=false")
+		}
 		out = rep
 		renderAIReport(rep)
 	}
-	if *vint {
-		limit := vintQuestions
-		if *deep {
-			limit = vintQuestionsDeep
-		}
-		printVint(rep.Findings, opt.Lang, limit)
-	}
+	printAfter(after)
 	if *f.jsonOut != "" {
 		data, _ := json.MarshalIndent(out, "", "  ")
 		if err := os.WriteFile(*f.jsonOut, data, 0o600); err != nil {
@@ -457,6 +459,7 @@ func renderFindings(rep ai.Report, withChecks bool) {
 		addr := net.JoinHostPort(f.Host, fmt.Sprint(f.Port))
 		if f.Verdict == ai.OK {
 			fmt.Printf("  %s[ok]%s %-22s %s\n", config.Green, config.Reset, addr, f.Title)
+			printAssistant(f.Assistant)
 			if withChecks {
 				printChecks(l, f.Checks)
 			}
@@ -470,6 +473,7 @@ func renderFindings(rep ai.Report, withChecks bool) {
 			printWrapped(msg(l, "fix", "action"), f.Fix)
 		}
 		printWrapped(msg(l, "proof", "preuves"), strings.Join(f.Evidence, " · "))
+		printAssistant(f.Assistant)
 		if withChecks {
 			printChecks(l, f.Checks)
 		}
@@ -481,6 +485,9 @@ func renderFindings(rep ai.Report, withChecks bool) {
 		color = config.Yellow
 	}
 	fmt.Printf("\n%s%s%s\n", color+config.Bold, rep.Summary, config.Reset)
+	if legend := vintLegend(l, rep.Findings); legend != "" {
+		printItem("", legend)
+	}
 	printPostQuantum(rep.PostQuantum, l)
 }
 
@@ -588,10 +595,14 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint
 			fmt.Printf("%s[!] AI: %v%s\n", config.Red, err, config.Reset)
 			return
 		}
-		d := runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
-		if vint {
-			printVint(d.Findings, lang, vintQuestionsDeep)
-		}
+		after := ""
+		runDeep(a, results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)},
+			func(fs []ai.Finding) {
+				if vint {
+					after = askVintAbout(fs, lang, vintDeep, "--ai-vint=false")
+				}
+			})
+		printAfter(after)
 		return
 	}
 	sp := startSpinner(lang, thinkingVerbs)
@@ -603,10 +614,12 @@ func printAIAfterScan(results []scan.TargetResult, lang, from string, deep, vint
 	}
 	rep := a.Analyze(results, ai.Options{Lang: lang, Vantage: vantageFor(results, from), FromClusterNode: onClusterNode(), BehindNAT: behindNAT(results)})
 	sp.Stop()
-	renderAIReport(rep)
+	after := ""
 	if vint {
-		printVint(rep.Findings, lang, vintQuestions)
+		after = askVintAbout(rep.Findings, lang, vintQuick, "--ai-vint=false")
 	}
+	renderAIReport(rep)
+	printAfter(after)
 }
 
 // behindNAT reports whether this scan reached its targets through a router
@@ -640,12 +653,17 @@ func onClusterNode() bool {
 }
 
 // runDeep runs the thorough analysis, showing what it checks, and prints it.
-func runDeep(a *ai.Analyzer, results []scan.TargetResult, opt ai.Options) ai.DeepReport {
+// runDeep runs the thorough analysis and prints it; before, when it is not
+// nil, annotates the findings first (Vint's answers, shown in place).
+func runDeep(a *ai.Analyzer, results []scan.TargetResult, opt ai.Options, before func([]ai.Finding)) ai.DeepReport {
 	l := ai.Lang(opt.Lang)
 	fmt.Printf("\n%s%s%s\n", config.Bold, msg(l, "tcpcat AI: thorough analysis", "IA de tcpcat : analyse approfondie"), config.Reset)
 	sp := startSpinner(l, verifyingVerbs)
 	d := a.Deep(results, opt, ai.NetProber{Timeout: 5 * time.Second}, sp.Step)
 	sp.Stop()
+	if before != nil {
+		before(d.Findings)
+	}
 	renderDeepReport(d)
 	return d
 }

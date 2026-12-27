@@ -10,6 +10,27 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Changed
+- `--ai`, `--ai-deep` and `tcpcat ai explain` give one report: Vint's answer
+  is shown under the port it is about, on a line marked `vint`, instead of in
+  a section after the report, and goes into the JSON report in the finding's
+  `assistant` field. The verdicts and the counts stay the AI's.
+- `--ai`, `--ai-deep` and `tcpcat ai explain` say when Vint cannot answer,
+  in the report's language: one gray line when it is not installed, naming
+  the ports it would have been asked about (`--ai-vint=false` hides it), and
+  a clear message when it runs past its time limit or fails.
+  [docs/AI.md](docs/AI.md#how-tcpcat-talks-to-vint) now describes how tcpcat
+  talks to it.
+- `--ai` and `--ai-deep` ask Vint through its profiles, Pulse and Astral,
+  whose answers are checked against the IANA registry and Vint's documents.
+  The report says what backs each answer, and Vint takes about a second a
+  port instead of four.
+
+### Fixed
+- A `TCPCAT_VINT` that names something that is not a program is reported
+  instead of silently ignored, and a process Vint leaves behind can no
+  longer keep tcpcat waiting past Vint's time limit.
+
 ## [1.14.0] - 2026-12-12
 
 ### Added
