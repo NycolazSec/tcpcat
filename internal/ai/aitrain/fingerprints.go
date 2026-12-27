@@ -144,7 +144,7 @@ func goFingerprint(pattern, flags, description string, params []recogParam, exam
 		if p.Pos > re.NumSubexp() || p.Pos == 0 && p.Value == "" {
 			return fpEntry{}, false
 		}
-		e.Params = append(e.Params, fpParam{Name: p.Name, Pos: p.Pos, Value: p.Value})
+		e.Params = append(e.Params, fpParam(p))
 		switch p.Name {
 		case "service.product", "service.family", "os.product", "os.family":
 			names = true
