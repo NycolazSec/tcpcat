@@ -39,11 +39,11 @@ var dictionaryPorts = []int{
 
 var wellKnownHigh = []int{
 	// Syncthing's sync and web ports, Plex's, ComfyUI's, Mumble's, TeamSpeak's,
-	// FiveM's game port and txAdmin's web port, Qdrant's, Milvus's, Netdata's
-	// and Nginx Proxy Manager's admin port (internal/ai/kb).
+	// FiveM's game port and txAdmin's web port, Qdrant's, Milvus's, Netdata's,
+	// Nginx Proxy Manager's admin port and n8n's (internal/ai/kb).
 	// They stay out of dictionaryPorts so the default top 100 is unchanged,
 	// but they must sit in the top 200 (TestDictionaryPortsAreInTheTopPorts).
-	81, 2283, 22000, 8384, 32400, 8188, 64738, 30033, 10011, 10022, 30120, 40120,
+	5678, 81, 2283, 22000, 8384, 32400, 8188, 64738, 30033, 10011, 10022, 30120, 40120,
 	6333, 6334, 19530, 19999,
 	// alternate web ports and admin panels
 	1081, 2052, 2053, 2095, 2096, 3001, 3002, 3030, 3333, 4000, 4001, 4040,

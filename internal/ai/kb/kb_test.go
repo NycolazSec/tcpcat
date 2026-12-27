@@ -291,6 +291,28 @@ func TestNetdataIsLoaded(t *testing.T) {
 	}
 }
 
+// n8n's editor and webhooks listen on 5678; its workflows hold credentials,
+// so the entry must stay restricted and keep its port.
+func TestN8nIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("n8n")
+	if s == nil {
+		t.Fatal("n8n: missing from the dictionary")
+	}
+	if s.Exposure != Restricted {
+		t.Errorf("n8n: exposure %q, want %q", s.Exposure, Restricted)
+	}
+	found := false
+	for _, m := range d.ByPort(5678) {
+		if m.ID == "n8n" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 5678/tcp does not lead to n8n")
+	}
+}
+
 func TestMinecraftBedrockIsUDP(t *testing.T) {
 	d := Default()
 	for _, p := range []int{19132, 19133} {
