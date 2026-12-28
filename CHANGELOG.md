@@ -10,6 +10,8 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-28
+
 ### Added
 - tcpcat's AI recognizes the AirPlay receiver of a Mac, an Apple TV or a
   speaker (its `AirTunes` header), which belongs on the local network only.
