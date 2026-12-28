@@ -1545,6 +1545,19 @@ services:
       en: Camera streams are often viewable without a password.
       fr: Les flux des caméras sont souvent visibles sans mot de passe.
 
+  - id: frigate
+    name: Frigate
+    category: iot
+    ports: [8971]
+    exposure: private
+    risk: high
+    what:
+      en: Open-source NVR for security cameras, with AI object detection.
+      fr: NVR open source pour caméras de surveillance, avec détection d'objets par IA.
+    why:
+      en: Port 8971 asks for a login, but port 5000 is the internal interface without any, and camera images are behind it.
+      fr: Le port 8971 demande une connexion, mais le port 5000 est l'interface interne sans aucune, et les images des caméras y sont accessibles.
+
   - id: airplay
     name: AirPlay
     category: iot
