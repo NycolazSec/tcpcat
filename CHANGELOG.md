@@ -1529,7 +1529,8 @@ Full diffs for every release are available via GitHub's
   visibility-testing controls, and a WASM-based scripting engine for custom
   detectors and exploit modules.
 
-[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/NycolazSec/tcpcat/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/NycolazSec/tcpcat/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/NycolazSec/tcpcat/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/NycolazSec/tcpcat/compare/v1.12.1...v1.13.0

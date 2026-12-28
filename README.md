@@ -53,7 +53,8 @@ tcpcat -sT -sV --ai localhost
 > Assistant, Proxmox, a game server…) in about ten minutes, or
 > [translate it into your language](https://github.com/NycolazSec/tcpcat/issues/96):
 > each is one YAML file, written from the browser, without Go.
-> [Vint](https://github.com/NycolazSec/vint), tcpcat's assistant, needs help too:
+> [Vint](https://github.com/NycolazSec/vint), tcpcat's assistant, needs help too
+> ([try it in your browser](https://nycolazsec.github.io/vint/), nothing to install):
 > [explain an error message](https://github.com/NycolazSec/vint/labels/error%20message) (one JSON file), or
 > [answer a networking question](https://github.com/NycolazSec/vint/blob/main/qa/QUESTIONS.md) in your own words.
 > Pick one of the [good first issues](https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue).
