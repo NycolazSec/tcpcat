@@ -10,6 +10,18 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Fixed
+- The AI dictionary was checked entry by entry, and about thirty of them say
+  more exactly what is at stake. Among them: Pterodactyl's SFTP no longer gets
+  the advice meant for OpenSSH, the Docker API over TLS no longer the advice
+  for port 2375; Cassandra and MongoDB say that they ask for no password by
+  default, RabbitMQ no longer says so; the read-only kubelet port and
+  kube-proxy's health check are no longer said to give control of the cluster;
+  the `sshd_config` advice also turns off keyboard-interactive logins.
+- UDP ports the dictionary did not know: RDP (3389), rpcbind (111), SQL Server
+  Browser (1434), Consul (8301, 8302, 8600), DNP3, OMRON FINS, EtherNet/IP,
+  PROFINET and CODESYS V3 (1740, with 11740/tcp). BACnet is UDP only.
+
 ## [1.15.1] - 2026-12-28
 
 ### Added

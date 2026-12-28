@@ -66,6 +66,11 @@ can open a port without telling you. Your configuration says what *should* be
 reachable; only a look from the outside says what *is*. tcpcat takes that look,
 then tells you what to do about it.
 
+Only wondering about one port? [181 services, port by
+port](https://nycolazsec.github.io/vint/ports/): may it be open to the internet,
+why, and the command that limits it. The pages come from the
+service dictionaries of tcpcat and Vint.
+
 ### What it does, in three steps
 
 <table>

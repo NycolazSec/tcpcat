@@ -86,8 +86,8 @@ services:
     risk: critical
     insecure: true
     why:
-      en: Industrial protocols have no authentication; anyone who reaches the port can read or change the state of physical equipment.
-      fr: Les protocoles industriels n'ont pas d'authentification ; quiconque atteint le port peut lire ou modifier l'état d'équipements physiques.
+      en: Most industrial protocols do not check who is asking; anyone who reaches the port can often read or change the state of physical equipment.
+      fr: La plupart des protocoles industriels ne vérifient pas qui demande ; quiconque atteint le port peut souvent lire ou modifier l'état d'équipements physiques.
     hint:
       en: Keep control networks isolated from the internet; remote access goes through a VPN and a monitored jump host.
       fr: Gardez les réseaux de contrôle isolés d'Internet ; l'accès distant passe par un VPN et une machine de rebond surveillée.
@@ -116,8 +116,8 @@ services:
       en: SSH on the internet is fine when well configured, but it is probed by password-guessing bots all day long.
       fr: SSH sur Internet est acceptable s'il est bien configuré, mais des robots y essaient des mots de passe en permanence.
     hint:
-      en: Allow only key-based login (PasswordAuthentication no), disable root login, and if you can, allow only known addresses.
-      fr: N'autorisez que la connexion par clé (PasswordAuthentication no), interdisez root, et si possible n'acceptez que des adresses connues.
+      en: Allow only key-based login (PasswordAuthentication no and KbdInteractiveAuthentication no), disable root login, and if you can, allow only known addresses.
+      fr: N'autorisez que la connexion par clé (PasswordAuthentication no et KbdInteractiveAuthentication no), interdisez root, et si possible n'acceptez que des adresses connues.
     banners: [SSH-2.0-Go, SSH-2.0-SSHD, SSH-2.0-paramiko_3.4.0]
   - id: ssh-tarpit
     name: SSH tarpit
@@ -169,6 +169,7 @@ services:
     name_fr: Bureau à distance (RDP)
     category: remote-access
     ports: [3389]
+    udp: [3389]
     aliases: [ms-wbt-server, rdp]
     exposure: private
     risk: high
@@ -326,8 +327,8 @@ services:
       en: Network file system shares.
       fr: Partages de fichiers réseau NFS.
     why:
-      en: NFS trusts the client's claimed identity; a share open to the internet can be mounted and read by anyone.
-      fr: NFS fait confiance à l'identité déclarée par le client ; un partage ouvert sur Internet peut être monté et lu par n'importe qui.
+      en: With its usual setting (sec=sys), NFS trusts the identity the client claims; a share open to the internet can be mounted and read by anyone.
+      fr: Avec son réglage habituel (sec=sys), NFS fait confiance à l'identité déclarée par le client ; un partage ouvert sur Internet peut être monté et lu par n'importe qui.
     hint:
       en: Export shares only to the client addresses that need them (/etc/exports) and block 2049 and 111 at the firewall.
       fr: N'exportez les partages qu'aux adresses clientes concernées (/etc/exports) et bloquez 2049 et 111 au pare-feu.
@@ -335,6 +336,7 @@ services:
     name: rpcbind / portmapper
     category: file-transfer
     ports: [111]
+    udp: [111]
     aliases: [rpcbind, portmapper, sunrpc]
     exposure: private
     risk: medium
@@ -345,8 +347,8 @@ services:
       en: It lists internal services to anyone and has been used for traffic amplification attacks.
       fr: Il liste les services internes à n'importe qui et a servi à des attaques par amplification.
     hint:
-      en: Block port 111 from the internet, or stop rpcbind if you do not use NFS.
-      fr: Bloquez le port 111 depuis Internet, ou arrêtez rpcbind si vous n'utilisez pas NFS.
+      en: Block port 111 (TCP and UDP) from the internet, or stop rpcbind if neither NFS version 3 nor another RPC service needs it.
+      fr: Bloquez le port 111 (TCP et UDP) depuis Internet, ou arrêtez rpcbind si ni NFS version 3 ni un autre service RPC n'en a besoin.
   - id: rsync
     name: rsync daemon
     name_fr: Démon rsync
@@ -382,8 +384,8 @@ services:
       en: Normal for a website, but plain HTTP should only redirect to HTTPS.
       fr: Normal pour un site, mais le HTTP simple ne devrait servir qu'à rediriger vers HTTPS.
     hint:
-      en: Redirect every request to HTTPS and add Strict-Transport-Security.
-      fr: Redirigez toutes les requêtes vers HTTPS et ajoutez Strict-Transport-Security.
+      en: Redirect every request to HTTPS, and send Strict-Transport-Security in the HTTPS answers.
+      fr: Redirigez toutes les requêtes vers HTTPS, et envoyez Strict-Transport-Security dans les réponses HTTPS.
   - id: https
     http: true
     name: Web server (HTTPS)
@@ -415,8 +417,8 @@ services:
       en: Alternate ports often host tools that were never meant to be public.
       fr: Les ports alternatifs hébergent souvent des outils qui n'étaient pas prévus pour être publics.
     hint:
-      en: Check what runs there; publish it through your main reverse proxy on 443, or limit it to known addresses.
-      fr: Vérifiez ce qui tourne là ; publiez-le via votre reverse proxy principal sur 443, ou limitez-le à des adresses connues.
+      en: Check what runs there and whether it asks for a login; then publish it through your main reverse proxy on 443, or limit it to known addresses.
+      fr: Vérifiez ce qui tourne là et si une connexion est demandée ; ensuite publiez-le via votre reverse proxy principal sur 443, ou limitez-le à des adresses connues.
   - id: nginx
     name: nginx
     parent: http
@@ -548,8 +550,8 @@ services:
       en: Passwords and emails can travel in clear text.
       fr: Mots de passe et messages peuvent circuler en clair.
     hint:
-      en: Offer only POP3S on 995 (or require STARTTLS) and close 110.
-      fr: Ne proposez que POP3S sur 995 (ou exigez STARTTLS) et fermez le 110.
+      en: Offer only POP3S on 995 and close 110; if old clients need 110, refuse any login before STLS.
+      fr: Ne proposez que POP3S sur 995 et fermez le 110 ; si d'anciens clients ont besoin du 110, refusez toute connexion avant STLS.
     banners: ["+OK Dovecot (Debian) ready.", "+OK POP3 server ready"]
   - id: imap
     name: IMAP (clear text)
@@ -566,8 +568,8 @@ services:
       en: Passwords and emails can travel in clear text.
       fr: Mots de passe et messages peuvent circuler en clair.
     hint:
-      en: Offer only IMAPS on 993 (or require STARTTLS) and close 143.
-      fr: Ne proposez que IMAPS sur 993 (ou exigez STARTTLS) et fermez le 143.
+      en: Offer only IMAPS on 993 and close 143; if old clients need 143, refuse any login before STARTTLS.
+      fr: Ne proposez que IMAPS sur 993 et fermez le 143 ; si d'anciens clients ont besoin du 143, refusez toute connexion avant STARTTLS.
     banners: ["* OK IMAP4rev1 server ready"]
   - id: mail-tls
     name: Mailbox access over TLS
@@ -622,8 +624,8 @@ services:
       en: SQL database.
       fr: Base de données SQL.
     hint:
-      en: Set bind-address = 127.0.0.1 in my.cnf, or block 3306 at the firewall.
-      fr: Réglez bind-address = 127.0.0.1 dans my.cnf, ou bloquez le 3306 au pare-feu.
+      en: Set bind-address = 127.0.0.1 in my.cnf (and mysqlx-bind-address on MySQL 8, whose X Protocol listens on 33060), or block 3306 and 33060 at the firewall.
+      fr: Réglez bind-address = 127.0.0.1 dans my.cnf (et mysqlx-bind-address pour MySQL 8, dont le protocole X écoute sur 33060), ou bloquez le 3306 et le 33060 au pare-feu.
     banners: ["8.0.39-0ubuntu0.24.04.2", "5.7.44-log"]
   - id: mariadb
     name: MariaDB
@@ -646,11 +648,12 @@ services:
     name: Microsoft SQL Server
     parent: database
     ports: [1433]
+    udp: [1434]
     aliases: [ms-sql-s, mssql]
     products: [microsoft sql server, mssql]
     what:
-      en: SQL database.
-      fr: Base de données SQL.
+      en: SQL database (1434/udp tells clients the ports of its named instances).
+      fr: Base de données SQL (1434/udp indique aux clients les ports de ses instances nommées).
   - id: oracle
     name: Oracle Database listener
     name_fr: Écouteur Oracle Database
@@ -671,8 +674,8 @@ services:
       en: Document database.
       fr: Base de données orientée documents.
     why:
-      en: Thousands of exposed MongoDB servers have been emptied and held for ransom; old versions had no authentication by default.
-      fr: Des milliers de MongoDB exposés ont été vidés puis rançonnés ; les anciennes versions n'avaient aucune authentification par défaut.
+      en: Thousands of exposed MongoDB servers have been emptied and held for ransom; access control stays off until you turn it on.
+      fr: Des milliers de MongoDB exposés ont été vidés puis rançonnés ; le contrôle d'accès reste désactivé tant que vous ne l'activez pas.
     hint:
       en: Set net.bindIp to 127.0.0.1 (or the private address) and enable security.authorization.
       fr: Réglez net.bindIp sur 127.0.0.1 (ou l'adresse privée) et activez security.authorization.
@@ -687,8 +690,8 @@ services:
       en: In-memory database and cache.
       fr: Base de données et cache en mémoire.
     why:
-      en: Redis often has no password; anyone who reaches it can read your data and, through its configuration commands, run code on the server.
-      fr: Redis n'a souvent pas de mot de passe ; quiconque l'atteint peut lire vos données et, via ses commandes de configuration, exécuter du code sur le serveur.
+      en: Redis has no password until you set one; once it accepts other machines, anyone who reaches it can read or erase your data, and exposed servers have been taken over through its configuration commands.
+      fr: Redis n'a pas de mot de passe tant que vous n'en réglez pas ; dès qu'il accepte d'autres machines, quiconque l'atteint peut lire ou effacer vos données, et des serveurs exposés ont été pris en main par ses commandes de configuration.
     hint:
       en: In redis.conf set bind 127.0.0.1 ::1, protected-mode yes, and a requirepass (or ACL users).
       fr: Dans redis.conf, mettez bind 127.0.0.1 ::1, protected-mode yes et un requirepass (ou des utilisateurs ACL).
@@ -703,8 +706,8 @@ services:
       en: In-memory cache.
       fr: Cache en mémoire.
     why:
-      en: Memcached has no authentication; anyone can read the cache, and exposed servers were used for record-size amplification attacks.
-      fr: Memcached n'a pas d'authentification ; n'importe qui peut lire le cache, et des serveurs exposés ont servi à des attaques par amplification record.
+      en: Memcached has no authentication by default; anyone can read the cache, and exposed servers were used for record-size amplification attacks.
+      fr: Memcached n'a pas d'authentification par défaut ; n'importe qui peut lire le cache, et des serveurs exposés ont servi à des attaques par amplification record.
     hint:
       en: Start it with -l 127.0.0.1 -U 0 (listen locally, UDP off).
       fr: Lancez-le avec -l 127.0.0.1 -U 0 (écoute locale, UDP désactivé).
@@ -724,8 +727,8 @@ services:
       en: Exposed Elasticsearch clusters are behind many large data leaks; versions before 8 have security off by default.
       fr: Des Elasticsearch exposés sont à l'origine de nombreuses fuites massives ; avant la version 8, la sécurité est désactivée par défaut.
     hint:
-      en: "Set network.host to a private address and keep xpack.security.enabled: true."
-      fr: "Réglez network.host sur une adresse privée et gardez xpack.security.enabled: true."
+      en: "Set network.host and http.host to a private address (the automatic setup writes http.host: 0.0.0.0) and keep xpack.security.enabled: true."
+      fr: "Réglez network.host et http.host sur une adresse privée (la configuration automatique écrit http.host: 0.0.0.0) et gardez xpack.security.enabled: true."
   - id: couchdb
     http: true
     name: CouchDB
@@ -743,15 +746,21 @@ services:
     what:
       en: Distributed database.
       fr: Base de données distribuée.
+    why:
+      en: Cassandra asks for no password by default (AllowAllAuthenticator); anyone who reaches it can read and change your data.
+      fr: Cassandra ne demande aucun mot de passe par défaut (AllowAllAuthenticator) ; quiconque l'atteint peut lire et modifier vos données.
+    hint:
+      en: Turn on PasswordAuthenticator and CassandraAuthorizer in cassandra.yaml, and open 7000 only between the nodes.
+      fr: Activez PasswordAuthenticator et CassandraAuthorizer dans cassandra.yaml, et n'ouvrez le 7000 qu'entre les nœuds.
   - id: influxdb
     http: true
     name: InfluxDB
     parent: database
-    ports: [8086]
+    ports: [8086, 8181]
     products: [influxdb]
     what:
-      en: Time-series database.
-      fr: Base de données de séries temporelles.
+      en: Time-series database (8181 since version 3).
+      fr: Base de données de séries temporelles (8181 depuis la version 3).
   - id: clickhouse
     http: true
     name: ClickHouse
@@ -781,6 +790,9 @@ services:
     what:
       en: Message broker (AMQP) and its management interface.
       fr: Courtier de messages (AMQP) et son interface de gestion.
+    why:
+      en: Anyone on the internet can try passwords against it; one account is enough to read or inject messages, and the management page shows everything.
+      fr: N'importe qui sur Internet peut essayer des mots de passe ; un seul compte suffit pour lire ou injecter des messages, et la page de gestion montre tout.
     hint:
       en: Delete or restrict the default guest user and listen on private addresses only.
       fr: Supprimez ou restreignez l'utilisateur guest par défaut et n'écoutez que sur des adresses privées.
@@ -798,6 +810,12 @@ services:
     what:
       en: Coordination service used by Kafka and other clusters.
       fr: Service de coordination utilisé par Kafka et d'autres clusters.
+    why:
+      en: Without access rules on its nodes, anyone who reaches it can read or change the data your clusters coordinate with, and break them.
+      fr: Sans règles d'accès sur ses nœuds, quiconque l'atteint peut lire ou modifier les données qui coordonnent vos clusters, et les casser.
+    hint:
+      en: Open 2181 only to the machines that use it, and 2888 and 3888 only between the ZooKeeper servers.
+      fr: N'ouvrez le 2181 qu'aux machines qui s'en servent, et les 2888 et 3888 qu'entre les serveurs ZooKeeper.
   - id: mqtt
     name: MQTT
     parent: queue
@@ -858,6 +876,9 @@ services:
     why:
       en: Even with TLS, a client certificate gives root on the host; this API should not face the internet.
       fr: Même avec TLS, un certificat client donne les droits root sur la machine ; cette API ne doit pas faire face à Internet.
+    hint:
+      en: Remove the TCP listener and use SSH instead (docker context create --docker host=ssh://user@server); if you must keep it, require client certificates (--tlsverify) and allow only the machines that need it.
+      fr: Retirez l'écoute TCP et passez par SSH (docker context create --docker host=ssh://utilisateur@serveur) ; s'il faut la garder, exigez des certificats clients (--tlsverify) et n'autorisez que les machines concernées.
   - id: kube-apiserver
     name: Kubernetes API server
     name_fr: Serveur d'API Kubernetes
@@ -891,6 +912,12 @@ services:
     what:
       en: Unauthenticated read-only kubelet API.
       fr: API kubelet en lecture seule, sans authentification.
+    why:
+      en: Without any login, it shows the pods of the node, their settings and their images; it does not let anyone run commands.
+      fr: Sans aucune authentification, elle montre les pods du nœud, leurs réglages et leurs images ; elle ne permet pas d'exécuter des commandes.
+    hint:
+      en: "Turn it off: readOnlyPort: 0 in the kubelet configuration."
+      fr: "Désactivez-la : readOnlyPort à 0 dans la configuration du kubelet."
   - id: etcd
     name: etcd
     parent: cluster
@@ -902,6 +929,9 @@ services:
     why:
       en: Reading etcd gives every secret of the cluster; writing to it gives full control.
       fr: Lire etcd donne tous les secrets du cluster ; y écrire en donne le contrôle total.
+    hint:
+      en: Open 2379 only to the API servers and 2380 only between the etcd members, with client certificates on both.
+      fr: N'ouvrez le 2379 qu'aux serveurs d'API et le 2380 qu'entre les membres etcd, avec des certificats clients sur les deux.
   - id: kube-control-plane
     name: Kubernetes scheduler / controller manager
     name_fr: Ordonnanceur / contrôleur Kubernetes
@@ -911,6 +941,12 @@ services:
     what:
       en: Internal Kubernetes control plane components.
       fr: Composants internes du plan de contrôle Kubernetes.
+    why:
+      en: They answer over TLS with a login, but nobody outside the cluster has a reason to reach them.
+      fr: Ils répondent en TLS avec authentification, mais personne hors du cluster n'a de raison de les joindre.
+    hint:
+      en: Keep them on the loopback address (--bind-address=127.0.0.1), or open them only to the monitoring server that reads their metrics.
+      fr: Gardez-les sur l'adresse de bouclage (--bind-address=127.0.0.1), ou ne les ouvrez qu'au serveur de supervision qui lit leurs métriques.
   - id: kube-proxy-health
     name: kube-proxy health
     parent: cluster
@@ -919,6 +955,12 @@ services:
     what:
       en: kube-proxy health check endpoint.
       fr: Point de contrôle de santé de kube-proxy.
+    why:
+      en: It only says whether kube-proxy is healthy, but it tells outsiders that a Kubernetes node is there.
+      fr: Il dit seulement si kube-proxy va bien, mais il apprend à des inconnus qu'un nœud Kubernetes est là.
+    hint:
+      en: Open it only to the load balancer that checks the nodes, if there is one.
+      fr: Ne l'ouvrez qu'au répartiteur de charge qui vérifie les nœuds, s'il y en a un.
   - id: spegel
     name: k3s embedded registry (Spegel)
     name_fr: Registre intégré de k3s (Spegel)
@@ -929,8 +971,8 @@ services:
       en: Peer-to-peer image registry mirror used by k3s.
       fr: Miroir de registre d'images en pair à pair utilisé par k3s.
     why:
-      en: It lets outsiders pull the container images cached on your nodes, which may contain private code.
-      fr: Il permet à des inconnus de télécharger les images de conteneurs en cache sur vos nœuds, qui peuvent contenir du code privé.
+      en: The nodes use it to find the images the others hold; it belongs between the nodes of the cluster, and nowhere else.
+      fr: Les nœuds s'en servent pour trouver les images que les autres possèdent ; il a sa place entre les nœuds du cluster, et nulle part ailleurs.
   - id: portainer
     name: Portainer
     parent: admin-web
@@ -958,13 +1000,14 @@ services:
     name: HashiCorp Consul
     parent: cluster
     ports: [8500, 8300, 8301]
+    udp: [8301, 8302, 8600]
     risk: high
     what:
       en: Service discovery and configuration.
       fr: Découverte de services et configuration.
     why:
-      en: Without ACLs, Consul's API can register checks that run commands on the agents.
-      fr: Sans ACL, l'API de Consul peut enregistrer des contrôles qui exécutent des commandes sur les agents.
+      en: Without ACLs, anyone who reaches Consul's API reads and changes your services and settings, and where script checks are enabled, runs commands on the agents.
+      fr: Sans ACL, quiconque atteint l'API de Consul lit et modifie vos services et vos réglages et, là où les contrôles par script sont activés, exécute des commandes sur les agents.
   - id: vault
     name: HashiCorp Vault
     category: secrets
@@ -977,13 +1020,16 @@ services:
     why:
       en: Vault is designed to be reached over TLS, but limiting who can reach it reduces the attack surface on your secrets.
       fr: Vault est conçu pour être joint en TLS, mais limiter qui peut l'atteindre réduit la surface d'attaque sur vos secrets.
+    hint:
+      en: Keep the API on TLS and open 8201 only between the Vault servers.
+      fr: Gardez l'API en TLS et n'ouvrez le 8201 qu'entre les serveurs Vault.
   - id: nomad
     name: HashiCorp Nomad
     parent: cluster
     ports: [4646]
     what:
-      en: Workload orchestrator.
-      fr: Orchestrateur de charges de travail.
+      en: Workload orchestrator (API and web page on 4646; 4647 and 4648 between its servers).
+      fr: Orchestrateur de charges de travail (API et page web sur 4646 ; 4647 et 4648 entre ses serveurs).
 
   # --------------------------------------------------------------- monitoring
   - id: prometheus
@@ -1094,8 +1140,8 @@ services:
       en: Out-of-band server management (iDRAC, iLO, BMC).
       fr: Gestion hors bande du serveur (iDRAC, iLO, BMC).
     why:
-      en: IPMI leaks password hashes by design (RAKP) and gives full control of the hardware, even when the server is off.
-      fr: IPMI divulgue des empreintes de mots de passe par conception (RAKP) et donne le contrôle total du matériel, même serveur éteint.
+      en: IPMI hands anyone the material to guess its passwords offline, by design (RAKP), and gives full control of the hardware, even when the server is off.
+      fr: IPMI fournit à n'importe qui, par conception (RAKP), de quoi deviner ses mots de passe hors ligne, et donne le contrôle total du matériel, même serveur éteint.
     hint:
       en: Put management interfaces on a separate network that is never routed to the internet.
       fr: Placez les interfaces de gestion sur un réseau séparé, jamais routé vers Internet.
@@ -1313,8 +1359,8 @@ services:
       en: Vector database (REST on 6333, gRPC on 6334).
       fr: Base de données vectorielle (REST sur 6333, gRPC sur 6334).
     hint:
-      en: Set an API key (QDRANT__SERVICE__API_KEY, plus a read-only key if you need one) and keep 6333 and 6334 behind a firewall; the key travels in clear text unless TLS is on.
-      fr: Définissez une clé d'API (QDRANT__SERVICE__API_KEY, et une clé en lecture seule si besoin) et gardez 6333 et 6334 derrière un pare-feu ; la clé circule en clair tant que TLS n'est pas activé.
+      en: Set an API key (QDRANT__SERVICE__API_KEY, plus a read-only key if you need one), keep 6333 and 6334 behind a firewall, and 6335 between the nodes of a cluster only; the key travels in clear text unless TLS is on.
+      fr: Définissez une clé d'API (QDRANT__SERVICE__API_KEY, et une clé en lecture seule si besoin), gardez 6333 et 6334 derrière un pare-feu, et 6335 entre les seuls nœuds d'un cluster ; la clé circule en clair tant que TLS n'est pas activé.
   - id: chroma
     name: Chroma
     parent: vector-db
@@ -1386,8 +1432,8 @@ services:
     products: [minio]
     risk: medium
     what:
-      en: S3-compatible object storage console.
-      fr: Console du stockage d'objets compatible S3.
+      en: Web console of the S3-compatible object storage (its API usually answers on 9000).
+      fr: Console web du stockage d'objets compatible S3 (son API répond d'habitude sur le 9000).
   - id: php-fpm
     name: PHP-FPM (FastCGI)
     category: web
@@ -1738,6 +1784,9 @@ services:
     why:
       en: Players' browsers connect to it for consoles and file transfers, so it is normally public; serve it over TLS.
       fr: Les navigateurs des joueurs s'y connectent pour la console et les fichiers, il est donc normalement public ; servez-le en TLS.
+    hint:
+      en: Give Wings a certificate (the ssl section of its config.yml), so that browsers reach its consoles over HTTPS and secure WebSockets from the start.
+      fr: Donnez un certificat à Wings (la section ssl de son config.yml), pour que les navigateurs joignent ses consoles en HTTPS et en WebSocket sécurisé dès le départ.
   - id: wings-sftp
     name: Pterodactyl SFTP
     parent: ssh
@@ -1745,6 +1794,12 @@ services:
     what:
       en: SFTP access to game server files, served by Pterodactyl Wings.
       fr: Accès SFTP aux fichiers des serveurs de jeu, fourni par Pterodactyl Wings.
+    why:
+      en: "Its accounts are those of the panel: whoever guesses a panel password reads and changes the files of that user's servers."
+      fr: "Ses comptes sont ceux du panneau : quiconque devine un mot de passe du panneau lit et modifie les fichiers des serveurs de cet utilisateur."
+    hint:
+      en: "It is not the machine's SSH, and sshd_config does not apply to it: require strong panel passwords or SSH keys added in the panel, and limit the port to known addresses if you can."
+      fr: "Ce n'est pas le SSH de la machine, et sshd_config ne s'y applique pas : exigez des mots de passe solides ou des clés SSH ajoutées dans le panneau, et limitez si possible le port à des adresses connues."
 
   # -------------------------------------------------------------- industrial
   - id: modbus
@@ -1765,7 +1820,6 @@ services:
     name: BACnet
     parent: industrial
     udp: [47808]
-    ports: [47808]
     what:
       en: Building automation protocol (heating, ventilation, access).
       fr: Protocole de gestion technique du bâtiment (chauffage, ventilation, accès).
@@ -1773,6 +1827,7 @@ services:
     name: DNP3
     parent: industrial
     ports: [20000]
+    udp: [20000]
     what:
       en: Utility and SCADA protocol.
       fr: Protocole SCADA des réseaux d'énergie et d'eau.
@@ -1787,6 +1842,7 @@ services:
     name: EtherNet/IP
     parent: industrial
     ports: [44818, 2222]
+    udp: [44818, 2222]
     what:
       en: Industrial protocol of Rockwell / Allen-Bradley devices.
       fr: Protocole industriel des équipements Rockwell / Allen-Bradley.
@@ -1809,14 +1865,16 @@ services:
   - id: codesys
     name: CODESYS
     parent: industrial
-    ports: [2455]
+    ports: [2455, 11740]
+    udp: [1740]
     what:
-      en: PLC runtime protocol.
-      fr: Protocole du moteur d'exécution d'automates.
+      en: PLC runtime protocol (2455 for version 2, 11740 and 1740/udp for version 3, 1217 for its gateway).
+      fr: Protocole du moteur d'exécution d'automates (2455 pour la version 2, 11740 et 1740/udp pour la version 3, 1217 pour sa passerelle).
   - id: omron-fins
     name: OMRON FINS
     parent: industrial
     ports: [9600]
+    udp: [9600]
     what:
       en: OMRON PLC protocol.
       fr: Protocole des automates OMRON.
@@ -1824,6 +1882,7 @@ services:
     name: PROFINET
     parent: industrial
     ports: [34962, 34964]
+    udp: [34964, 34962, 34963]
     what:
       en: Industrial Ethernet protocol.
       fr: Protocole Ethernet industriel.
