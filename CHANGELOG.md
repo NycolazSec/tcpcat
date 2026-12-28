@@ -14,6 +14,8 @@ Full diffs for every release are available via GitHub's
 - The AI dictionary knows RustDesk's ID and relay servers (21116 in TCP and UDP,
   21117), which only your own clients should reach. Contributed by @jay23606
   (#223).
+- The AI dictionary knows Zabbix, its agent (10050) and its server (10051), and
+  says what an agent tells about its machine. Contributed by @jay23606 (#227).
 
 ### Fixed
 - The AI dictionary was checked entry by entry, and about thirty of them say
