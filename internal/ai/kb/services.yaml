@@ -922,6 +922,19 @@ services:
       en: Web interface to manage Docker and Kubernetes.
       fr: Interface web de gestion de Docker et Kubernetes.
 
+  - id: nginx-proxy-manager
+    name: Nginx Proxy Manager
+    parent: admin-web
+    ports: [81]
+    exposure: restricted
+    products: [nginx proxy manager]
+    what:
+      en: Web administration interface of Nginx Proxy Manager, which manages the reverse proxies, sites and certificates of your server.
+      fr: Interface web d'administration de Nginx Proxy Manager, qui gère les reverse proxies, les sites et les certificats de votre serveur.
+    why:
+      en: It controls every proxied site and its certificates, and older installs start with a documented default login; keep it behind a login you changed and limit it to known addresses.
+      fr: Il contrôle tous les sites relayés et leurs certificats, et les anciennes installations démarrent avec un identifiant par défaut documenté ; gardez-le derrière un mot de passe que vous avez changé et limitez-le à des adresses connues.
+
   # ------------------------------------------------------- infrastructure
   - id: consul
     name: HashiCorp Consul
@@ -989,6 +1002,32 @@ services:
     why:
       en: Grafana has a login page, but it holds credentials to your data sources and has had serious flaws.
       fr: Grafana a une page de connexion, mais il détient les accès à vos sources de données et a connu des failles graves.
+  - id: netdata
+    name: Netdata
+    parent: monitoring
+    ports: [19999]
+    exposure: restricted
+    products: [netdata]
+    what:
+      en: Real-time system monitoring dashboard and API.
+      fr: Tableau de bord et API de supervision système en temps réel.
+    why:
+      en: It has no login by default and shows detailed metrics on processes, disks and network, plus its version, to anyone who can reach it. Bind it to localhost or put it behind authentication.
+      fr: Il n'a pas de connexion par défaut et affiche à quiconque peut l'atteindre des métriques détaillées sur les processus, les disques et le réseau, ainsi que sa version. Liez-le à localhost ou placez-le derrière une authentification.
+  - id: immich
+    name: Immich
+    http: true
+    category: web
+    ports: [2283]
+    exposure: restricted
+    products: [immich]
+    risk: medium
+    what:
+      en: Self-hosted photo and video library, with web and phone apps.
+      fr: Bibliothèque de photos et vidéos auto-hébergée, avec applications web et mobiles.
+    why:
+      en: It has a login page in front of your whole photo library; remote access should go through a reverse proxy with HTTPS, not directly on port 2283.
+      fr: Une page de connexion protège toute votre bibliothèque de photos ; l'accès à distance doit passer par un reverse proxy en HTTPS, et non directement sur le port 2283.
   - id: uptime-kuma
     name: Uptime Kuma
     parent: monitoring
@@ -1044,6 +1083,19 @@ services:
       fr: Placez les interfaces de gestion sur un réseau séparé, jamais routé vers Internet.
 
   # ------------------------------------------------------------ admin tools
+  - id: n8n
+    name: n8n
+    ports: [5678]
+    exposure: restricted       # public, restricted or private
+    risk: high
+    http: true
+    products: [n8n]
+    what:
+      en: Workflow automation editor, API and webhooks.
+      fr: Éditeur d'automatisation de flux de travail, API et webhooks.
+    why:
+      en: It has a login page, but its workflows hold the credentials of every service they connect to. Put remote access behind a reverse proxy with HTTPS.
+      fr: Elle a une page de connexion, mais ses flux de travail détiennent les accès de chaque service auquel ils se connectent. Passez l'accès distant par un reverse proxy en HTTPS.
   - id: webmin
     name: Webmin
     parent: admin-web
@@ -1470,6 +1522,45 @@ services:
     why:
       en: RCON gives full operator commands, protected only by a password sent in clear text.
       fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: source-server
+    name: Source engine game server
+    name_fr: Serveur de jeu Source
+    category: game
+    udp: [27015]
+    exposure: public
+    risk: info
+    what:
+      en: Game server of the Source engine (Counter-Strike 2, Team Fortress 2, Garry's Mod).
+      fr: Serveur de jeu du moteur Source (Counter-Strike 2, Team Fortress 2, Garry's Mod).
+    why:
+      en: Meant to be public; keep it updated and do not expose its RCON port.
+      fr: Fait pour être public ; gardez-le à jour et n'exposez pas son port RCON.
+  - id: source-rcon
+    name: Source RCON
+    name_fr: RCON Source
+    category: game
+    ports: [27015]
+    exposure: private
+    risk: high
+    what:
+      en: Remote console of a Source engine game server.
+      fr: Console distante d'un serveur de jeu Source.
+    why:
+      en: RCON gives full operator commands, protected only by a password sent in clear text.
+      fr: RCON donne toutes les commandes d'opérateur, protégées seulement par un mot de passe envoyé en clair.
+  - id: minecraft-bedrock
+    name: Minecraft Bedrock Edition server
+    name_fr: Serveur Minecraft Bedrock Edition
+    category: game
+    udp: [19132, 19133]
+    exposure: public
+    risk: info
+    what:
+      en: Minecraft Bedrock Edition game server (Windows, mobile, console and Linux).
+      fr: Serveur de jeu Minecraft Bedrock Edition (Windows, mobiles, consoles et Linux).
+    why:
+      en: Meant to be public for players; keep the server software up to date and enable allow-list or authentication.
+      fr: Fait pour être public pour les joueurs ; gardez le logiciel du serveur à jour et activez la liste blanche ou l'authentification.
   - id: terraria
     name: Terraria server
     name_fr: Serveur Terraria
@@ -1483,6 +1574,19 @@ services:
     why:
       en: Meant to be public for players; keep the server software up to date and use a password.
       fr: Fait pour être public pour les joueurs ; gardez le logiciel du serveur à jour et utilisez un mot de passe.
+  - id: valheim
+    name: Valheim server
+    name_fr: Serveur Valheim
+    category: game
+    udp: [2456, 2457]
+    exposure: public
+    risk: info
+    what:
+      en: Valheim dedicated server, on the game port and the port above it, which answers Steam's server queries.
+      fr: Serveur dédié Valheim, sur le port de jeu et le port suivant, qui répond aux requêtes de serveur de Steam.
+    why:
+      en: Meant to be public so players can join; keep the server software up to date and set a server password if the group is private.
+      fr: Fait pour être public afin que les joueurs puissent se connecter ; gardez le logiciel du serveur à jour et mettez un mot de passe si le groupe est privé.
   - id: teamspeak
     name: TeamSpeak 3 server
     name_fr: Serveur TeamSpeak 3
@@ -1564,6 +1668,28 @@ services:
     why:
       en: Meant to be public; keep the server software up to date and set a server password or channel ACLs if it is not open to everyone.
       fr: Fait pour être public ; gardez le logiciel du serveur à jour et définissez un mot de passe ou des ACL de salon s'il n'est pas ouvert à tous.
+  - id: fivem
+    name: FiveM server
+    name_fr: Serveur FiveM
+    category: game
+    ports: [30120]
+    udp: [30120]
+    exposure: public
+    risk: info
+    what:
+      en: FiveM game server, the multiplayer modification of Grand Theft Auto V.
+      fr: Serveur de jeu FiveM, la modification multijoueur de Grand Theft Auto V.
+    why:
+      en: Meant to be public for players; keep the server and its resources up to date.
+      fr: Fait pour être public pour les joueurs ; gardez le serveur et ses ressources à jour.
+  - id: txadmin
+    name: txAdmin
+    parent: admin-web
+    ports: [40120]
+    exposure: restricted
+    what:
+      en: Web panel that starts, stops and monitors a FiveM server and runs its console commands.
+      fr: Panneau web qui démarre, arrête et surveille un serveur FiveM et exécute ses commandes de console.
   - id: pterodactyl-wings
     name: Pterodactyl Wings
     parent: http

@@ -235,6 +235,30 @@ func TestDiagnosisBehindARouterSuspectsTheRouterToo(t *testing.T) {
 	}
 }
 
+// Through a VPN, the VPN may be what dropped the scan: the diagnosis says
+// so, and points to scanning without it, not to the home router.
+func TestDiagnosisThroughAVPN(t *testing.T) {
+	fastDiagnosis(t)
+	a := analyzer(t)
+	rs := []scan.TargetResult{filtered(22), filtered(80), filtered(443), filtered(6443)}
+	// Through a VPN, which also leaves from a private address: the VPN wins.
+	opt := Options{Lang: "fr", BehindNAT: true, ThroughVPN: true}
+	rep := a.Analyze(rs, opt)
+	if len(rep.Alerts) == 0 || !strings.Contains(rep.Alerts[0], "à travers un VPN") || strings.Contains(rep.Alerts[0], "box") {
+		t.Fatal(rep.Alerts)
+	}
+	n := newFakeNet()
+	n.states[443] = []string{"open"}
+	text := joined(a.Deep(rs, opt, n, nil))
+	if !strings.Contains(text, "connexion isolée sur le port") || !strings.Contains(text, "relancez le scan sans le VPN") || strings.Contains(text, "box") {
+		t.Fatal(text)
+	}
+	n = newFakeNet()
+	if text := joined(a.Deep(rs, Options{Lang: "en", ThroughVPN: true}, n, nil)); !strings.Contains(text, "Scan again without the VPN before blaming the machine") {
+		t.Fatal(text)
+	}
+}
+
 func TestBlindHostBehindARouter(t *testing.T) {
 	fastDiagnosis(t)
 	a := analyzer(t)

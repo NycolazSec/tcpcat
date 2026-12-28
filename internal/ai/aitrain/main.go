@@ -38,18 +38,25 @@ import (
 )
 
 type recogFile struct {
+	Matches      string `xml:"matches,attr"` // what the patterns read: ssh.banner, http_header.server...
 	Fingerprints []struct {
 		Pattern     string `xml:"pattern,attr"`
+		Flags       string `xml:"flags,attr"`
 		Description string `xml:"description"`
 		Examples    []struct {
 			Encoding string `xml:"_encoding,attr"`
 			Text     string `xml:",chardata"`
 		} `xml:"example"`
-		Params []struct {
-			Name  string `xml:"name,attr"`
-			Value string `xml:"value,attr"`
-		} `xml:"param"`
+		Params []recogParam `xml:"param"`
 	} `xml:"fingerprint"`
+}
+
+// recogParam is what a fingerprint says about the software it matches: a
+// fixed value, or the text a capture group (Pos) took from the banner.
+type recogParam struct {
+	Name  string `xml:"name,attr"`
+	Pos   int    `xml:"pos,attr"`
+	Value string `xml:"value,attr"`
 }
 
 // source is one Recog database and how its examples reach tcpcat.
@@ -128,6 +135,8 @@ func main() {
 	lockPath := flag.String("lock", "internal/ai/aitrain/recog.lock", "The pinned training data (see lock.go)")
 	updateLock := flag.Bool("update-lock", false, "Accept the Recog files in -recog as the new training data, and record them in -lock")
 	confusion := flag.String("confusion", "", "Print the mistakes on the calibration split under this network condition (clean, unusual-port...)")
+	fingerprints := flag.String("fingerprints", "internal/ai/recog/fingerprints.json", "Where to write the Recog fingerprints the AI matches banners against")
+	onlyFingerprints := flag.Bool("only-fingerprints", false, "Write the fingerprints, then stop without training")
 	flag.Parse()
 	if *recogDir == "" {
 		fmt.Fprintln(os.Stderr, "usage: aitrain -recog <path to rapid7/recog>")
@@ -136,6 +145,16 @@ func main() {
 	lock, err := checkLock(*lockPath, *recogDir, *updateLock)
 	if err != nil {
 		fail(err)
+	}
+	if !*sweep && *confusion == "" { // those two write nothing
+		kept, skipped, err := exportFingerprints(*recogDir, *fingerprints, lock)
+		if err != nil {
+			fail(err)
+		}
+		fmt.Fprintf(os.Stderr, "fingerprints: %d kept, %d left out (Ruby-only syntax, too generic, or naming nothing)\n", kept, skipped)
+		if *onlyFingerprints {
+			return
+		}
 	}
 	dict := kb.Default()
 	r := rand.New(rand.NewSource(*seed))
@@ -401,10 +420,7 @@ func protocolOf(dict *kb.Dictionary, id string) string {
 	return model.Other
 }
 
-func product(params []struct {
-	Name  string `xml:"name,attr"`
-	Value string `xml:"value,attr"`
-}) string {
+func product(params []recogParam) string {
 	for _, want := range []string{"service.product", "service.family"} {
 		for _, p := range params {
 			if p.Name == want && p.Value != "" {

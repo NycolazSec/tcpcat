@@ -34,6 +34,16 @@ func find(t *testing.T, rep Report, port int) Finding {
 	return Finding{}
 }
 
+func TestSourceEngineServersByPort(t *testing.T) {
+	a := analyzer(t)
+	rep := a.Analyze([]scan.TargetResult{
+		open(27015, "unknown", ""),
+	}, Options{Lang: "en"})
+	if f := find(t, rep, 27015); f.Service.ID != "source-server" && f.Service.ID != "source-rcon" {
+		t.Errorf("port 27015 must be a Source engine service: %+v", f)
+	}
+}
+
 func TestJudgesExposureFromTheInternet(t *testing.T) {
 	a := analyzer(t)
 	rep := a.Analyze([]scan.TargetResult{
@@ -69,13 +79,53 @@ func TestJudgesExposureFromTheInternet(t *testing.T) {
 	}
 }
 
+// A banner no Recog fingerprint covers is the banner model's to read: an
+// SSH server built with Go's library only says "Go".
+func TestModelReadsWhatRecogDoesNotCover(t *testing.T) {
+	a := analyzer(t)
+	rep := a.Analyze([]scan.TargetResult{open(2222, "ethernet-ip", "SSH-2.0-Go")}, Options{})
+	f := rep.Findings[0]
+	if f.Service.Source != "model" || f.Service.Software != "" {
+		t.Fatalf("expected the model's reading, got %+v", f.Service)
+	}
+	if a.Dict.Get(f.Service.ID) == nil || a.Dict.Get(f.Service.ID).Protocol() != "ssh" {
+		t.Errorf("SSH-2.0-Go is SSH: %+v", f.Service)
+	}
+}
+
+// A probe that spoke the protocol (FTP on 2121, not its usual port, so the
+// detector's name is evidence) keeps its answer; the fingerprint makes it
+// more precise and adds the version and the system.
+func TestRecogRefinesAProbe(t *testing.T) {
+	a := analyzer(t)
+	rep := a.Analyze([]scan.TargetResult{open(2121, "ftp", "220 ProFTPD 1.3.5 Server (Debian) [::ffff:192.0.2.10]")}, Options{Lang: "fr"})
+	f := rep.Findings[0]
+	if f.Service.Source != "probe" || f.Service.ID != "proftpd" || f.Service.Software != "ProFTPD 1.3.5" || f.Service.OS != "Debian Linux" {
+		t.Fatalf("got %+v", f.Service)
+	}
+	want := map[string]bool{
+		"les empreintes Recog de Rapid7 l'identifient : ProFTPD 1.3.5": false,
+		"la bannière indique le système : Debian Linux (Recog)":        false,
+	}
+	for _, e := range f.Evidence {
+		if _, ok := want[e]; ok {
+			want[e] = true
+		}
+	}
+	for e, seen := range want {
+		if !seen {
+			t.Errorf("missing evidence %q in %q", e, f.Evidence)
+		}
+	}
+}
+
 // The detector names port 2222 after EtherNet/IP; the banner says SSH.
 func TestBannerBeatsPortConvention(t *testing.T) {
 	a := analyzer(t)
 	rep := a.Analyze([]scan.TargetResult{open(2222, "ethernet-ip", "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5")}, Options{})
 	f := rep.Findings[0]
-	if f.Service.ID != "openssh" || f.Service.Source != "model" {
-		t.Fatalf("expected OpenSSH from the model, got %+v", f.Service)
+	if f.Service.ID != "openssh" || f.Service.Source != "recog" || f.Service.Software != "OpenSSH 9.6p1" {
+		t.Fatalf("expected OpenSSH 9.6p1 from Recog's fingerprints, got %+v", f.Service)
 	}
 	if f.Service.Note != "ethernet-ip" {
 		t.Errorf("the disagreement with the detector must be shown: %+v", f.Service)

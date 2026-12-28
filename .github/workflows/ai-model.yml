@@ -1,6 +1,8 @@
 # The banner model of tcpcat's AI ships inside the binary
-# (internal/ai/model/weights.bin). This workflow proves it is exactly what the
-# trainer makes from the pinned public data, and nothing else:
+# (internal/ai/model/weights.bin), with the Recog fingerprints the AI matches
+# banners against (internal/ai/recog/fingerprints.json). This workflow proves
+# both are exactly what the trainer makes from the pinned public data, and
+# nothing else:
 #
 #   1. fetch Rapid7 Recog at the commit pinned in internal/ai/aitrain/recog.lock;
 #   2. build the trainer;
@@ -8,8 +10,8 @@
 #      as an unprivileged user: the training step cannot download or send
 #      anything, and the trainer itself refuses data whose digest is not the
 #      one in the lock;
-#   4. compare the result, byte for byte, with the committed weights and
-#      evaluation report;
+#   4. compare the result, byte for byte, with the committed weights,
+#      evaluation report and fingerprints;
 #   5. on main, publish a signed provenance attestation (Sigstore) for the
 #      weights, which anyone can check with
 #        gh attestation verify internal/ai/model/weights.bin --repo NycolazSec/tcpcat
@@ -84,17 +86,19 @@ jobs:
             exit 1
           fi
           offline "$RUNNER_TEMP/aitrain" -recog "$RUNNER_TEMP/recog" \
-            -out "$RUNNER_TEMP/weights.bin" -report "$RUNNER_TEMP/EVALUATION.md"
+            -out "$RUNNER_TEMP/weights.bin" -report "$RUNNER_TEMP/EVALUATION.md" \
+            -fingerprints "$RUNNER_TEMP/fingerprints.json"
 
       - name: Compare with the committed model
         run: |
           sha256sum internal/ai/model/weights.bin "$RUNNER_TEMP/weights.bin"
           if ! cmp -s internal/ai/model/weights.bin "$RUNNER_TEMP/weights.bin" ||
-             ! diff -u internal/ai/model/EVALUATION.md "$RUNNER_TEMP/EVALUATION.md"; then
-            echo "::error::internal/ai/model differs from what the trainer makes from the pinned data. If you changed internal/ai (the dictionary, the trainer, the model), retrain with Go ${{ steps.lock.outputs.go }}: go run ./internal/ai/aitrain -recog <rapid7/recog at the locked commit>, and commit weights.bin and EVALUATION.md."
+             ! diff -u internal/ai/model/EVALUATION.md "$RUNNER_TEMP/EVALUATION.md" ||
+             ! diff -q internal/ai/recog/fingerprints.json "$RUNNER_TEMP/fingerprints.json"; then
+            echo "::error::internal/ai/model or internal/ai/recog differs from what the trainer makes from the pinned data. If you changed internal/ai (the dictionary, the trainer, the model), retrain with Go ${{ steps.lock.outputs.go }}: go run ./internal/ai/aitrain -recog <rapid7/recog at the locked commit>, and commit weights.bin, EVALUATION.md and fingerprints.json."
             exit 1
           fi
-          echo "The committed model is exactly what the trainer makes from the pinned data." >> "$GITHUB_STEP_SUMMARY"
+          echo "The committed model and Recog fingerprints are exactly what the trainer makes from the pinned data." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Attest the model's provenance
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

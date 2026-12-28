@@ -50,6 +50,8 @@ var messages = map[string][2]string{
 	"ev-open":           {"port %d open (%s)", "port %d ouvert (%s)"},
 	"ev-banner":         {"banner: %s", "bannière : %s"},
 	"ev-probe":          {"a protocol probe identified %s", "une sonde de protocole a identifié %s"},
+	"ev-recog":          {"Rapid7 Recog's fingerprints name it: %s", "les empreintes Recog de Rapid7 l'identifient : %s"},
+	"ev-recog-os":       {"the banner gives the system: %s (Recog)", "la bannière indique le système : %s (Recog)"},
 	"ev-model":          {"the banner model recognises %s (%d%% sure)", "le modèle reconnaît %s dans la bannière (sûr à %d %%)"},
 	"ev-port":           {"identified only by its port: %d is the usual port of %s", "identifié seulement par son port : %d est le port habituel de %s"},
 	"ev-alt":            {"this port is also used by: %s", "ce port sert aussi à : %s"},

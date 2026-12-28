@@ -47,7 +47,9 @@ responsible for.
 > **Want to help?** Teach tcpcat's AI a service you run (Jellyfin, Home
 > Assistant, Proxmox, a game server…) in about ten minutes, or
 > [translate it into your language](https://github.com/NycolazSec/tcpcat/issues/96):
-> each is one YAML file, written from the browser, without Go.
+> each is one YAML file, written from the browser, without Go. You can also
+> [answer a networking question for Vint](https://github.com/NycolazSec/vint/blob/main/qa/QUESTIONS.md), tcpcat's assistant, in your
+> own words, in English or French.
 > Pick one of the [good first issues](https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue).
 
 ### Why scan your own servers?
@@ -142,6 +144,16 @@ go install github.com/NycolazSec/tcpcat/cmd/tcpcat@latest
 # 1. See: what does this host expose, and is any of it dangerous?
 sudo tcpcat -sV -p 22,80,443 scanme.nmap.org
 ```
+
+> [!TIP]
+> No server at hand yet? Download the sample report once: both tcpcat
+> commands below then work offline, without scanning anything.
+>
+> ```bash
+> curl -sLO https://raw.githubusercontent.com/NycolazSec/tcpcat/main/examples/sample-report.json
+> tcpcat ai explain sample-report.json
+> tcpcat ai identify "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13" --port 22
+> ```
 
 Prefer a package, a container, or a prebuilt binary?
 
@@ -606,13 +618,15 @@ tcpcat ai policy scan.json              # draft exposure.yaml for `tcpcat policy
 tcpcat ai identify "-NOAUTH Authentication required." --port 6390   # -> Redis, never public
 ```
 
-The AI combines three things:
+The AI combines four things:
 - a dictionary of about a hundred services: what each is, whether it belongs
   on the internet, why exposing it is dangerous and how to stop it;
 - a small banner model, trained on nearly 10,000 banners under nine
   simulated network conditions (truncated banners, noise, rebranded banners,
   non-standard ports...). It names the right kind of service in 96 % of
   cases on a non-standard port, against 21 % for port conventions;
+- about 1,000 exact fingerprints from Rapid7 Recog, which name the product,
+  its version and the operating system when a banner gives them away;
 - reasoning that weighs vulnerabilities, sets aside client-only CVEs and
   spots answers from a middlebox.
 
@@ -705,6 +719,26 @@ tcpcat policy matrix guest.json internet.json office.json   # merge the vantages
 ```
 
 `policy check` uses TCP connect probes (no root), runs only the rules whose `from` matches `--from`, and exits `0` when compliant, `1` on any violation, `2` on a usage or configuration error — so it can gate a CI pipeline after every firewall change. Unknown keys in the policy file are rejected, so a typo such as `alow:` can't silently turn a rule into "allow nothing". Add `--scope-file` to refuse probing anything outside an authorized scope. Segmentation tests of this kind are what PCI DSS requirement 11.4.5 asks for.
+
+In GitHub Actions, [tcpcat-action](https://github.com/NycolazSec/tcpcat-action)
+runs the same check from the runner and shows each violation in the
+repository's code scanning tab:
+
+```yaml
+permissions:
+  contents: read
+  security-events: write     # to upload the SARIF report
+
+jobs:
+  check:
+    runs-on: ubuntu-latest   # the Action runs on Linux runners
+    steps:
+      - uses: actions/checkout@v7
+      - uses: NycolazSec/tcpcat-action@v1
+        with:
+          policy: segmentation.yaml
+          from: internet     # this runner stands for "the internet"
+```
 
 ### IPv6-only exposure (`--dual-stack`)
 
@@ -879,8 +913,9 @@ in tcpcat 2.0. See [docs/IDS_VISIBILITY.md](docs/IDS_VISIBILITY.md).
                        scans (-sS, -sA, ...) a congestion window that grows while the
                        network answers cleanly and backs off on retransmissions.
                        A connect scan (-sT) from a private address to a public
-                       target keeps 32, so a home router's connection table does
-                       not fill up. Giving -w fixes the count.
+                       target, or through a VPN, keeps 32, so a home router's
+                       connection table does not fill up. Giving -w fixes the
+                       count.
 --rate <pps>           Maximum probe rate (packets/sec, default 1000), 0=unlimited
 --adaptive-rate        Adjust send rate from observed RTT/loss (AIMD) instead of a fixed --rate
 --max-retries <n>      Resend a probe up to <n> times before marking it filtered (default 2)
@@ -1091,6 +1126,11 @@ Issues labelled
 [good first issue](https://github.com/NycolazSec/tcpcat/labels/good%20first%20issue)
 are scoped for a first pull request, and questions are welcome in
 [Discussions](https://github.com/NycolazSec/tcpcat/discussions).
+
+Without code, you can also teach Vint, tcpcat's assistant: pick one of the
+[networking questions of Vint](https://github.com/NycolazSec/vint/blob/main/qa/QUESTIONS.md) and answer it in your own words,
+in English or French, from your browser. Vint learns from answers written
+by people, never by an AI.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) also covers the development setup, coding
 guidelines and pre-PR checklist, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)

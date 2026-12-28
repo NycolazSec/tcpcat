@@ -16,6 +16,16 @@ func TestEmbeddedDictionaryIsValid(t *testing.T) {
 	}
 }
 
+func TestImmichEntry(t *testing.T) {
+	s := Default().Get("immich")
+	if s == nil {
+		t.Fatal("immich missing from the dictionary")
+	}
+	if s.Exposure != Restricted || s.Risk == "" || len(s.Ports) != 1 || s.Ports[0] != 2283 {
+		t.Fatalf("immich entry is wrong: %+v", s)
+	}
+}
+
 func TestInheritance(t *testing.T) {
 	d := Default()
 	o := d.Get("openssh")
@@ -65,6 +75,24 @@ func TestLookups(t *testing.T) {
 	}
 	if got := ids(d.ByUDPPort(161)); !got["snmp"] {
 		t.Errorf("udp 161: %v", got)
+	}
+}
+
+func TestNginxProxyManagerAdminPort(t *testing.T) {
+	d := Default()
+	s := d.Get("nginx-proxy-manager")
+	if s == nil {
+		t.Fatal("nginx-proxy-manager missing")
+	}
+	if s.Exposure != Restricted {
+		t.Fatalf("nginx-proxy-manager: exposure %v, want restricted", s.Exposure)
+	}
+	found := false
+	for _, x := range d.ByPort(81) {
+		found = found || x.ID == "nginx-proxy-manager"
+	}
+	if !found {
+		t.Fatal("port 81 does not identify nginx-proxy-manager")
 	}
 }
 
@@ -238,5 +266,121 @@ func TestMumbleIsLoaded(t *testing.T) {
 	}
 	if !foundUDP {
 		t.Error("port 64738/udp does not lead to mumble")
+	}
+}
+
+// Netdata's dashboard on 19999 has no login by default; the entry must stay
+// restricted and keep its port, so a scan explains it instead of "unknown".
+func TestNetdataIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("netdata")
+	if s == nil {
+		t.Fatal("netdata: missing from the dictionary")
+	}
+	if s.Exposure != Restricted {
+		t.Errorf("netdata: exposure %q, want %q", s.Exposure, Restricted)
+	}
+	found := false
+	for _, m := range d.ByPort(19999) {
+		if m.ID == "netdata" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 19999/tcp does not lead to netdata")
+	}
+}
+
+// n8n's editor and webhooks listen on 5678; its workflows hold credentials,
+// so the entry must stay restricted and keep its port.
+func TestN8nIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("n8n")
+	if s == nil {
+		t.Fatal("n8n: missing from the dictionary")
+	}
+	if s.Exposure != Restricted {
+		t.Errorf("n8n: exposure %q, want %q", s.Exposure, Restricted)
+	}
+	found := false
+	for _, m := range d.ByPort(5678) {
+		if m.ID == "n8n" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 5678/tcp does not lead to n8n")
+	}
+}
+
+func TestMinecraftBedrockIsUDP(t *testing.T) {
+	d := Default()
+	for _, p := range []int{19132, 19133} {
+		found := false
+		for _, s := range d.ByUDPPort(p) {
+			if s.ID == "minecraft-bedrock" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d: minecraft-bedrock not listed", p)
+		}
+	}
+}
+
+func TestFiveMAndTxAdminAreLoaded(t *testing.T) {
+	d := Default()
+	leads := func(entries []*Service, id string) bool {
+		for _, m := range entries {
+			if m.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	f := d.Get("fivem")
+	if f == nil {
+		t.Fatal("fivem: missing from the dictionary")
+	}
+	if f.Exposure != Public {
+		t.Errorf("fivem: exposure %q, want %q", f.Exposure, Public)
+	}
+	if !leads(d.ByPort(30120), "fivem") {
+		t.Error("port 30120/tcp does not lead to fivem")
+	}
+	if !leads(d.ByUDPPort(30120), "fivem") {
+		t.Error("port 30120/udp does not lead to fivem")
+	}
+	x := d.Get("txadmin")
+	if x == nil {
+		t.Fatal("txadmin: missing from the dictionary")
+	}
+	if x.Exposure != Restricted {
+		t.Errorf("txadmin: exposure %q, want %q", x.Exposure, Restricted)
+	}
+	if !leads(d.ByPort(40120), "txadmin") {
+		t.Error("port 40120 does not lead to txadmin")
+	}
+}
+
+func TestValheimIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("valheim")
+	if s == nil {
+		t.Fatal("valheim: missing from the dictionary")
+	}
+	if s.Exposure != Public {
+		t.Errorf("valheim: exposure %q, want %q", s.Exposure, Public)
+	}
+	for _, port := range []int{2456, 2457} {
+		found := false
+		for _, m := range d.ByUDPPort(port) {
+			if m.ID == "valheim" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("udp %d does not lead to valheim", port)
+		}
 	}
 }

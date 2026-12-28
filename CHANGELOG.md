@@ -10,6 +10,67 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-27
+
+### Added
+- The AI matches banners against Recog's fingerprints too: 1,045 of its
+  patterns that name a product or a system, derived from the same pinned
+  Recog files as the banner model. A matching fingerprint comes before the
+  model and the port; findings show the product, often its version, and the
+  system, and `tcpcat ai identify` prints the fingerprint. The banner model
+  and its evaluation are unchanged (#204).
+- tcpcat's AI recognizes Terraria servers (7777), meant to be public for
+  players. Contributed by @jay23606 (#180).
+- tcpcat's AI recognizes Minecraft Bedrock Edition servers (19132 and
+  19133/udp), meant to be public for players. Contributed by @jay23606 (#192).
+- tcpcat's AI recognizes Valheim servers (2456 and 2457/udp; the second
+  answers Steam's server queries). Contributed by @shamilhabeebnelli (#193).
+- tcpcat's AI recognizes FiveM servers (30120, TCP and UDP), meant to be
+  public, and their txAdmin panel (40120), which should not be. Contributed
+  by @shamilhabeebnelli (#194).
+- tcpcat's AI recognizes the Nginx Proxy Manager administration interface
+  (81), which controls every proxied site and its certificates. Contributed
+  by @jay23606 (#199).
+- tcpcat's AI recognizes Netdata (19999), whose dashboard has no login by
+  default. Contributed by @jay23606 (#200).
+- tcpcat's AI recognizes Source engine game servers (Counter-Strike 2, Team
+  Fortress 2, Garry's Mod: 27015/udp), meant to be public, and their RCON
+  console (27015), which should stay private. Contributed by @jay23606 (#191).
+- tcpcat's AI recognizes Immich (2283), whose remote access should go through
+  a reverse proxy with HTTPS. Contributed by @jay23606 (#202).
+- tcpcat's AI recognizes n8n (5678), whose workflows hold the credentials of
+  every service they connect to. Contributed by @jay23606 (#205).
+
+### Changed
+- `--ai`, `--ai-deep` and `tcpcat ai explain` give one report: Vint's answer
+  is shown under the port it is about, on a line marked `vint`, instead of in
+  a section after the report, and goes into the JSON report in the finding's
+  `assistant` field. The verdicts and the counts stay the AI's (#190).
+- `--ai`, `--ai-deep` and `tcpcat ai explain` say when Vint cannot answer,
+  in the report's language: one gray line when it is not installed, naming
+  the ports it would have been asked about (`--ai-vint=false` on a scan
+  hides it), and a clear message when it runs past its time limit or fails.
+  [docs/AI.md](docs/AI.md#how-tcpcat-talks-to-vint) now describes how tcpcat
+  talks to it (#190).
+- `--ai` and `--ai-deep` ask Vint through its profiles, Pulse and Astral,
+  whose answers are checked against the IANA registry and Vint's documents.
+  The report says what backs each answer, and Vint takes about a second a
+  port instead of four (#190).
+- The README shows how to try the AI offline, on the sample report and on a
+  single banner, and how to run `tcpcat policy check` in GitHub Actions with
+  tcpcat-action (#206).
+
+### Fixed
+- A `TCPCAT_VINT` that names something that is not a program is reported
+  instead of silently ignored, and a process Vint leaves behind can no
+  longer keep tcpcat waiting past Vint's time limit (#190).
+- A scan through a VPN tunnel (utun, wg, tun, ppp...) is no longer reported
+  like a scan behind a home router: it names the VPN interface and says to
+  scan without it, since a VPN service may drop most of a scan's connections
+  and make every port look filtered. A connect scan through a VPN keeps 32
+  connections at a time, and the AI diagnosis gives the VPN as the likely
+  cause of an all-filtered result (#203).
+
 ## [1.14.0] - 2026-12-12
 
 ### Added
@@ -31,7 +92,8 @@ Full diffs for every release are available via GitHub's
   report and never change a verdict; `--ai-vint=false` leaves it out, and
   without Vint nothing changes. Vint is not released yet: it will be once it
   has learned from answers written by people, in
-  [vint-data](https://github.com/NycolazSec/vint-data) (#172).
+  [vint-data](https://github.com/NycolazSec/vint/tree/main/qa) (#172), now the
+  `qa/` folder of the Vint repository.
 - `--profile ai` and the MCP tool `check_ai_stack` also scan Qdrant's (6333)
   and Milvus's (19530, 9091) ports. 6333, 6334 and 19530 are now in the top
   200; the default top 100 is unchanged (#171).
@@ -1449,7 +1511,8 @@ Full diffs for every release are available via GitHub's
   visibility-testing controls, and a WASM-based scripting engine for custom
   detectors and exploit modules.
 
-[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/NycolazSec/tcpcat/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/NycolazSec/tcpcat/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/NycolazSec/tcpcat/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/NycolazSec/tcpcat/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/NycolazSec/tcpcat/compare/v1.12.0...v1.12.1
