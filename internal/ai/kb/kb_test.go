@@ -384,3 +384,39 @@ func TestValheimIsLoaded(t *testing.T) {
 		}
 	}
 }
+
+// RustDesk's ID and relay servers listen on 21116 and 21117 (21116 also on
+// UDP). They are restricted: clients must reach them, but anyone who does can
+// use the relay, so the entry must keep its ports and its hint.
+func TestRustDeskIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("rustdesk")
+	if s == nil {
+		t.Fatal("rustdesk: missing from the dictionary")
+	}
+	if s.Exposure != Restricted {
+		t.Errorf("rustdesk: exposure %q, want %q", s.Exposure, Restricted)
+	}
+	if s.Risk != "medium" {
+		t.Errorf("rustdesk: risk %q, want %q", s.Risk, "medium")
+	}
+	if s.Hint.EN == "" || s.Hint.FR == "" {
+		t.Error("rustdesk: hint is missing in English or French")
+	}
+	leads := func(entries []*Service) bool {
+		for _, m := range entries {
+			if m.ID == "rustdesk" {
+				return true
+			}
+		}
+		return false
+	}
+	for _, p := range []int{21116, 21117} {
+		if !leads(d.ByPort(p)) {
+			t.Errorf("port %d/tcp does not lead to rustdesk", p)
+		}
+	}
+	if !leads(d.ByUDPPort(21116)) {
+		t.Error("port 21116/udp does not lead to rustdesk")
+	}
+}

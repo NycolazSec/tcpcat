@@ -224,6 +224,24 @@ services:
       en: Windows remote management (PowerShell remoting).
       fr: Administration à distance de Windows (PowerShell à distance).
 
+  - id: rustdesk
+    name: RustDesk server
+    name_fr: Serveur RustDesk
+    category: remote-access
+    ports: [21116, 21117]
+    udp: [21116]
+    exposure: restricted
+    risk: medium
+    what:
+      en: ID and relay servers of a self-hosted RustDesk remote desktop.
+      fr: Serveurs d'identifiants et de relais auto-hébergés d'un bureau à distance RustDesk.
+    why:
+      en: Clients must reach these servers to connect to your machines; anyone who reaches them can use your relay, so limit them to known addresses.
+      fr: Les clients doivent joindre ces serveurs pour se connecter à vos machines ; quiconque les atteint peut utiliser votre relais, limitez-les donc à des adresses connues.
+    hint:
+      en: Allow ports 21116 and 21117 only from the addresses of your clients, and use the server's key pair so that only clients holding your public key can connect.
+      fr: N'autorisez les ports 21116 et 21117 que depuis les adresses de vos clients, et utilisez la paire de clés du serveur pour que seuls les clients qui possèdent votre clé publique puissent se connecter.
+
   # ------------------------------------------------------------- file sharing
   - id: ftp
     name: FTP
