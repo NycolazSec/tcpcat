@@ -420,3 +420,31 @@ func TestRustDeskIsLoaded(t *testing.T) {
 		t.Error("port 21116/udp does not lead to rustdesk")
 	}
 }
+
+// Zabbix's agent (10050) and server (10051) must stay in the dictionary as
+// private, medium-risk services: an agent describes its machine in detail, so
+// a later edit that drops the entry or opens it up should fail here.
+func TestZabbixIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("zabbix")
+	if s == nil {
+		t.Fatal("zabbix: missing from the dictionary")
+	}
+	if s.Exposure != Private {
+		t.Errorf("zabbix: exposure %q, want %q", s.Exposure, Private)
+	}
+	if s.Risk != "medium" {
+		t.Errorf("zabbix: risk %q, want %q", s.Risk, "medium")
+	}
+	for _, p := range []int{10050, 10051} {
+		found := false
+		for _, m := range d.ByPort(p) {
+			if m.ID == "zabbix" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("port %d does not lead to zabbix", p)
+		}
+	}
+}

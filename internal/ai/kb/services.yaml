@@ -1047,6 +1047,19 @@ services:
     what:
       en: Host metrics for Prometheus.
       fr: Métriques de la machine pour Prometheus.
+  - id: zabbix
+    name: Zabbix (agent and server)
+    name_fr: Zabbix (agent et serveur)
+    parent: monitoring
+    ports: [10050, 10051]
+    exposure: private
+    risk: medium
+    what:
+      en: Zabbix monitoring agent (10050) and server (10051), which collect and process metrics from your machines.
+      fr: Agent de supervision Zabbix (10050) et serveur Zabbix (10051), qui collectent et traitent les métriques de vos machines.
+    why:
+      en: An agent describes its machine in detail (hosts, processes, metrics); only the Zabbix server needs to reach it.
+      fr: Un agent décrit sa machine en détail (machines, processus, métriques) ; seul le serveur Zabbix a besoin de le joindre.
   - id: alertmanager
     name: Alertmanager
     parent: monitoring
