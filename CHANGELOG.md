@@ -10,6 +10,11 @@ Full diffs for every release are available via GitHub's
 
 ## [Unreleased]
 
+### Added
+- The AI dictionary knows RustDesk's ID and relay servers (21116 in TCP and UDP,
+  21117), which only your own clients should reach. Contributed by @jay23606
+  (#223).
+
 ### Fixed
 - The AI dictionary was checked entry by entry, and about thirty of them say
   more exactly what is at stake. Among them: Pterodactyl's SFTP no longer gets
