@@ -1547,6 +1547,7 @@ services:
 
   - id: frigate
     name: Frigate
+    http: true
     category: iot
     ports: [8971]
     exposure: private
@@ -1556,7 +1557,7 @@ services:
       fr: NVR open source pour caméras de surveillance, avec détection d'objets par IA.
     why:
       en: Port 8971 asks for a login, but port 5000 is the internal interface without any, and camera images are behind it.
-      fr: Le port 8971 demande une connexion, mais le port 5000 est l'interface interne sans aucune, et les images des caméras y sont accessibles.
+      fr: Le port 8971 demande une connexion, mais le port 5000 est l'interface interne, sans connexion, et les images des caméras y sont accessibles.
 
   - id: airplay
     name: AirPlay
