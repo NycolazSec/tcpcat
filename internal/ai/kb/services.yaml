@@ -217,6 +217,23 @@ services:
       en: Start X with -nolisten tcp and use ssh -X for remote applications.
       fr: Lancez X avec -nolisten tcp et utilisez ssh -X pour les applications distantes.
 
+  - id: adb
+    name: Android Debug Bridge (ADB)
+    category: remote-access
+    ports: [5555]
+    exposure: private
+    risk: critical
+    insecure: true
+    what:
+      en: Android Debug Bridge, the command-line link between a computer and an Android device.
+      fr: Android Debug Bridge, le lien en ligne de commande entre un ordinateur et un appareil Android.
+    why:
+      en: Over the network, ADB gives a shell on the device to anyone who can connect to it; it is meant for a cable or a trusted network.
+      fr: Par le réseau, ADB donne un shell sur l'appareil à quiconque peut s'y connecter ; il est prévu pour un câble ou un réseau de confiance.
+    hint:
+      en: Turn off wireless debugging and TCP/IP debugging when not needed, and use a cable or a trusted network only.
+      fr: Désactivez le débogage sans fil et le débogage TCP/IP quand ils ne servent pas, et n'utilisez qu'un câble ou un réseau de confiance.
+
   - id: winrm
     name: WinRM
     parent: windows-network
