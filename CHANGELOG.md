@@ -16,6 +16,9 @@ Full diffs for every release are available via GitHub's
   (#223).
 - The AI dictionary knows Zabbix, its agent (10050) and its server (10051), and
   says what an agent tells about its machine. Contributed by @jay23606 (#227).
+- The AI dictionary knows Frigate, the recorder for security cameras (8971), and
+  warns that its internal port 5000 asks for no login. Contributed by @jay23606
+  (#229).
 
 ### Fixed
 - The AI dictionary was checked entry by entry, and about thirty of them say
