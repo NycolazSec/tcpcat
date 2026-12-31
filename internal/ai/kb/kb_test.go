@@ -421,6 +421,31 @@ func TestRustDeskIsLoaded(t *testing.T) {
 	}
 }
 
+// Ray's dashboard and Jobs API listen on 8265; they run code for anyone who
+// reaches them, so the entry must stay private and critical.
+func TestRayIsLoaded(t *testing.T) {
+	d := Default()
+	s := d.Get("ray")
+	if s == nil {
+		t.Fatal("ray: missing from the dictionary")
+	}
+	if s.Exposure != Private {
+		t.Errorf("ray: exposure %q, want %q", s.Exposure, Private)
+	}
+	if s.Risk != "critical" {
+		t.Errorf("ray: risk %q, want %q", s.Risk, "critical")
+	}
+	found := false
+	for _, m := range d.ByPort(8265) {
+		if m.ID == "ray" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("port 8265 does not lead to ray")
+	}
+}
+
 // Zabbix's agent (10050) and server (10051) must stay in the dictionary as
 // private, medium-risk services: an agent describes its machine in detail, so
 // a later edit that drops the entry or opens it up should fail here.

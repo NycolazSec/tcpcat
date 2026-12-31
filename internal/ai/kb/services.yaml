@@ -1218,6 +1218,19 @@ services:
     why:
       en: A notebook runs any code typed into it; an exposed Jupyter without a strong token is a remote shell.
       fr: Un notebook exécute tout code saisi ; un Jupyter exposé sans jeton solide est un accès shell à distance.
+  - id: ray
+    name: Ray (dashboard and jobs)
+    parent: admin-web
+    ports: [8265]
+    products: [ray]
+    exposure: private
+    risk: critical
+    what:
+      en: Ray cluster dashboard and Jobs API.
+      fr: Tableau de bord du cluster Ray et API Jobs.
+    why:
+      en: Anyone who reaches the dashboard or the Jobs API can run code on the cluster; keep it off the network or behind authentication.
+      fr: Quiconque atteint le tableau de bord ou l'API Jobs peut exécuter du code sur le cluster ; gardez-le hors du réseau ou derrière une authentification.
   - id: ollama
     http: true
     name: Ollama
